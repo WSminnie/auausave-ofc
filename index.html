@@ -12,6 +12,7 @@
   <script>
     if (window.PublicRoutes?.resolve(window.location) === "admin") {
       document.querySelector('link[rel="manifest"]').href = "/admin.webmanifest";
+      document.querySelector('link[rel="apple-touch-icon"]').href = "/assets/pwa/admin-apple-touch-icon.png";
       document.title = "AUAUSAVE Admin";
     }
   </script>
