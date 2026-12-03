@@ -9,6 +9,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Your fan hub for Auau–Save schedules, series, brand partnerships, and memorable moments." />
   <title>AUAUSAVE TH</title>
+  <script>
+    if (window.PublicRoutes?.resolve(window.location) === "admin") {
+      document.querySelector('link[rel="manifest"]').href = "/admin.webmanifest";
+      document.title = "AUAUSAVE Admin";
+    }
+  </script>
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="AUAUSAVE TH" />
   <meta property="og:url" content="https://auausaveth.com/" />
