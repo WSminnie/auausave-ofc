@@ -16,7 +16,7 @@ function redirects(file, href) {
   return calls;
 }
 test('top-level static entries load the shared app and restore clean URLs with query parameters', () => {
-  for (const page of ['projects', 'presenters', 'awards', 'artists', 'schedule', 'admin', 'auausave']) {
+  for (const page of ['projects', 'presenters', 'awards', 'artists', 'schedule', 'auausave']) {
     const href = `https://auausaveth.com/${page}?utm_source=test`;
     const calls = redirects(`${page}/index.html`, href);
     assert.equal(calls.length, 1, page);
@@ -26,6 +26,18 @@ test('top-level static entries load the shared app and restore clean URLs with q
 
 test('Series static entry serves the complete shared app without a JavaScript redirect', () => {
   assert.equal(fs.readFileSync('series/index.html', 'utf8'), fs.readFileSync('index.html', 'utf8'));
+});
+test('Admin web app launches the shared app directly with its own installation metadata', () => {
+  const manifest = JSON.parse(fs.readFileSync('admin.webmanifest', 'utf8'));
+  const launch = new URL(manifest.start_url, 'https://auausaveth.com');
+  assert.equal(routes.resolve(launch), 'admin');
+  assert.equal(launch.pathname, '/admin/');
+  const html = fs.readFileSync('admin/index.html', 'utf8');
+  assert.match(html, /rel="manifest" href="\/admin\.webmanifest"/);
+  assert.match(html, /rel="apple-touch-icon" href="\/assets\/pwa\/admin-apple-touch-icon\.png"/);
+  assert.doesNotMatch(html, /location\.replace\(/);
+  const scripts = page => page.match(/<script\s+src="[^"]+"[^>]*>/g);
+  assert.deepEqual(scripts(html), scripts(fs.readFileSync('index.html', 'utf8')));
 });
 test('GitHub Pages fallback recovers dynamic details without changing the final shared URL', () => {
   for (const path of ['/project/final-episode', '/series/mr-fanboy', '/artist/custom-id']) {
