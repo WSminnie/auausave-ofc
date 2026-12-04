@@ -6,3 +6,35 @@ test('finger table preserves five columns and missing cells with semantic row an
 test('range display preserves values and unrelated punctuation without mutating saved data',()=>{const info={wristSize:'15 -16 cm',fingerLeftT:'5.8 - 6',favorites:'Food | Thai-style salad'},before=JSON.stringify(info),c=setup(info);assert.equal(c.personalProfileRange('15 -16 cm'),'15–16 cm');assert.equal(c.personalProfileRange('5.9-6'),'5.9–6');assert.equal(c.personalProfileRange('Thai-style food'),'Thai-style food');assert.match(c.renderPersonalProfile({id:'AT03',name:'SAVE'}),/Thai-style salad/);assert.equal(JSON.stringify(info),before);});
 test('legacy More About headings and pet account lines become safe Instagram links with no bullets',()=>{const c=setup({moreAbout:'Pets\nTwo cats & one dog.\n\nPet Instagram Accounts\n• Somsom : @som.somwrg\n• Dada: @dada_baby11'}),html=c.renderPersonalProfile({id:'AT03',name:'SAVE'});assert.match(html,/personal-more-grid/);assert.match(html,/Two cats &amp; one dog\./);assert.match(html,/Somsom · <a href="https:\/\/www.instagram.com\/som.somwrg\/" target="_blank" rel="noopener noreferrer">@som.somwrg<\/a>/);assert.match(html,/https:\/\/www.instagram.com\/dada_baby11\//);assert.doesNotMatch(html,/•/);assert.match(html,/Pets<\/span>/);});
 test('unknown More About prose, absent dates and unsafe markup remain safe without invented facts',()=>{const c=setup({moreAbout:'Unstructured note\n<script>alert(1)</script>\nhello@example.com'}),html=c.renderPersonalProfile({id:'AT02',name:'AUAU'});assert.match(html,/Unstructured note/);assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script|Profile info last updated|instagram.com\/example/);assert.doesNotMatch(html,/<table/);});
+
+test('the profile editor and public section use the current artist and their saved details', () => {
+  const c = setup();
+  const artists = [
+    { id: 'AT01', name: 'AUAUSAVE' },
+    { id: 'AT02', name: 'AUAU' },
+    { id: 'AT03', name: 'SAVE' },
+    { id: 'AT04', name: 'MHIIPREAW' },
+    { id: 'AT05', name: 'New & Artist' },
+  ];
+  let editor = '';
+  c.artistById = (id) => artists.find((artist) => artist.id === id);
+  c.document = { body: { insertAdjacentHTML: (_position, html) => { editor = html; } } };
+  vm.runInContext(source.slice(source.indexOf('function openPersonalProfileForm('), source.indexOf('function savePersonalProfile(')), c);
+
+  c.db.siteSettings.personalProfiles.AT04 = {
+    moreAbout: 'Saved MhiiPraew story',
+    favorites: 'Flower | Tulips',
+    motto: 'Keep growing',
+  };
+  for (const [id, name] of [['AT04', 'MHIIPREAW'], ['AT02', 'AuAu'], ['AT03', 'Save'], ['AT05', 'New &amp; Artist']]) {
+    c.openPersonalProfileForm(id);
+    const heading = `More About ${name}</h3>`;
+    assert.ok(editor.includes(heading), id);
+    assert.ok(c.renderPersonalProfile(c.artistById(id)).includes(heading), id);
+  }
+  const publicProfile = c.renderPersonalProfile(c.artistById('AT04'));
+  for (const copy of ['Saved MhiiPraew story', 'Tulips', 'Keep growing']) {
+    assert.ok(publicProfile.includes(copy));
+  }
+  assert.equal(c.renderPersonalProfile(c.artistById('AT01')), '');
+});

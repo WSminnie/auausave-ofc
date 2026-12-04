@@ -4251,12 +4251,19 @@ function personalProfileMoreAbout(value) {
   return content ? `<div class="personal-more-grid">${content}</div>` : '<p class="personal-empty">No information added yet.</p>';
 }
 
+function personalProfileName(artist, artistId) {
+  if (artistId === "AT02") return "AuAu";
+  if (artistId === "AT03") return "Save";
+  return artist?.name || artistId;
+}
+
 function renderPersonalProfile(artist) {
-  if (!artist || !["AT02", "AT03"].includes(canonicalArtistId(artist.id))) return "";
-  ensureHomePageSettings();
+  if (!artist) return "";
   const artistId = canonicalArtistId(artist.id);
+  if (artistId === "AT01") return "";
+  ensureHomePageSettings();
   const info = db.siteSettings.personalProfiles[artistId] || {};
-  const profileName = artistId === "AT02" ? "AuAu" : "Save";
+  const profileName = escapePageText(personalProfileName(artist, artistId));
   const moreAboutTitle = "More About " + profileName;
   const birth = formatArtistBirthEnglish(artist.birthDate || artist.birth || info.birthday);
   const updatedDate = /^\d{4}-\d{2}-\d{2}$/.test(info.updatedDate || "")
@@ -4337,7 +4344,7 @@ function openPersonalProfileForm(artistId) {
     `<fieldset class="finger-admin-fieldset"><legend>Finger size (${label})</legend><div class="finger-admin-grid">${["T", "I", "M", "R", "L"].map((code) => input(`finger${side}${code}`, code)).join("")}</div></fieldset>`;
   document.body.insertAdjacentHTML(
     "beforeend",
-    `<div class="modal-backdrop" id="modal"><div class="modal personal-profile-modal"><div class="modal-head"><h2>ข้อมูลส่วนตัว ${escapePageText(artist?.name || artistId)}</h2><button class="close" onclick="closeModal()">×</button></div><form onsubmit="savePersonalProfile(event,'${artistId}')"><div class="form-grid"><div class="field full"><label for="personal-profile-updated-date">วันที่อัปเดตข้อมูลล่าสุด (ไม่บังคับ)</label><input type="date" id="personal-profile-updated-date" name="updatedDate" value="${escapePageText(info.updatedDate || "")}"></div><h3 class="profile-form-heading">Personal Information</h3>${input("zodiac", "Zodiac sign")}${input("chineseZodiac", "Chinese zodiac")}${input("bloodType", "Blood type")}<div class="field full"><label>Education</label><textarea name="education">${escapePageText(info.education || "")}</textarea></div><h3 class="profile-form-heading">Sizing <small>กรอกเฉพาะช่องที่มีข้อมูลได้</small></h3>${input("height", "Height", "174 cm")}${input("weight", "Weight", "52 kg")}${input("bust", "Bust", "31 in")}${input("waist", "Waist", "26 in")}${input("shirtTops", "Shirt/Tops", "L")}${input("shoe", "Shoe", "40 EU")}${input("wristSize", "Wrist Size", "15–16 cm")}<div></div>${fingerInputs("Left", "Left")}${fingerInputs("Right", "Right")}<h3 class="profile-form-heading">${artistId === "AT02" ? "More About Auau" : "More About Save"}</h3><div class="field full"><label>รายละเอียดเพิ่มเติม</label><textarea name="moreAbout" placeholder="เพิ่มเรื่องราวหรือข้อมูลเพิ่มเติมเกี่ยวกับศิลปิน">${escapePageText(info.moreAbout || "")}</textarea></div><div class="field full"><label>Favorites</label><textarea name="favorites" placeholder="Food | Papaya salad&#10;Color | Red, black, white&#10;Sport | Football">${escapePageText(info.favorites || "")}</textarea><small>หนึ่งรายการต่อหนึ่งบรรทัด รูปแบบ: หัวข้อ | ข้อมูล</small></div><div class="field full"><label>Motto</label><textarea name="motto">${escapePageText(info.motto || "")}</textarea></div></div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit">บันทึกข้อมูลส่วนตัว</button></div></form></div></div>`,
+    `<div class="modal-backdrop" id="modal"><div class="modal personal-profile-modal"><div class="modal-head"><h2>ข้อมูลส่วนตัว ${escapePageText(artist?.name || artistId)}</h2><button class="close" onclick="closeModal()">×</button></div><form onsubmit="savePersonalProfile(event,'${artistId}')"><div class="form-grid"><div class="field full"><label for="personal-profile-updated-date">วันที่อัปเดตข้อมูลล่าสุด (ไม่บังคับ)</label><input type="date" id="personal-profile-updated-date" name="updatedDate" value="${escapePageText(info.updatedDate || "")}"></div><h3 class="profile-form-heading">Personal Information</h3>${input("zodiac", "Zodiac sign")}${input("chineseZodiac", "Chinese zodiac")}${input("bloodType", "Blood type")}<div class="field full"><label>Education</label><textarea name="education">${escapePageText(info.education || "")}</textarea></div><h3 class="profile-form-heading">Sizing <small>กรอกเฉพาะช่องที่มีข้อมูลได้</small></h3>${input("height", "Height", "174 cm")}${input("weight", "Weight", "52 kg")}${input("bust", "Bust", "31 in")}${input("waist", "Waist", "26 in")}${input("shirtTops", "Shirt/Tops", "L")}${input("shoe", "Shoe", "40 EU")}${input("wristSize", "Wrist Size", "15–16 cm")}<div></div>${fingerInputs("Left", "Left")}${fingerInputs("Right", "Right")}<h3 class="profile-form-heading">More About ${escapePageText(personalProfileName(artist, artistId))}</h3><div class="field full"><label>รายละเอียดเพิ่มเติม</label><textarea name="moreAbout" placeholder="เพิ่มเรื่องราวหรือข้อมูลเพิ่มเติมเกี่ยวกับศิลปิน">${escapePageText(info.moreAbout || "")}</textarea></div><div class="field full"><label>Favorites</label><textarea name="favorites" placeholder="Food | Papaya salad&#10;Color | Red, black, white&#10;Sport | Football">${escapePageText(info.favorites || "")}</textarea><small>หนึ่งรายการต่อหนึ่งบรรทัด รูปแบบ: หัวข้อ | ข้อมูล</small></div><div class="field full"><label>Motto</label><textarea name="motto">${escapePageText(info.motto || "")}</textarea></div></div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit">บันทึกข้อมูลส่วนตัว</button></div></form></div></div>`,
   );
 }
 
