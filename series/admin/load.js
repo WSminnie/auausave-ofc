@@ -5,7 +5,7 @@
   const loaded=new Set();let loading;
   const active=()=> (window.PublicRoutes?.resolve(location)||location.hash.slice(1))==='admin'&&adminTab==='series';
   const load=()=>loading||=(async()=>{
-    for(const file of files){if(loaded.has(file))continue;await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(file+'?v=20261127-progressive',base);script.onload=()=>{loaded.add(file);resolve();};script.onerror=()=>{script.remove();reject(new Error('Could not download the Series editor.'));};document.body.appendChild(script);});}
+    for(const file of files){if(loaded.has(file))continue;await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(file+'?v=20261204-list-layout',base);script.onload=()=>{loaded.add(file);resolve();};script.onerror=()=>{script.remove();reject(new Error('Could not download the Series editor.'));};document.body.appendChild(script);});}
   })().catch(error=>{loading=null;throw error;});
   const stub={async render(){
     app.innerHTML=`<div class="admin"><div class="admin-shell">${adminSidebarMarkup()}<main class="admin-main series-admin"><h1>SERIES MANAGEMENT</h1><p role="status">Loading Series editor…</p></main></div></div>`;

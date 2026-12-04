@@ -550,7 +550,7 @@ const save = (sync = true) => {
     // in memory and upload directly to Supabase; only the resulting URLs are
     // written back to localStorage after synchronization.
     if (error?.name === "QuotaExceededError" || error?.code === 22) {
-      updateDatabaseStatusUi("พื้นที่บนเบราว์เซอร์เต็ม กำลังอัปโหลดไฟล์ขึ้น Supabase...", false);
+      updateDatabaseStatusUi(AdminChromeText.status.uploading, false);
       if (sync) syncDatabaseInBackground();
       return true;
     }
@@ -632,7 +632,7 @@ async function syncDatabaseInBackground() {
   try {
     const { data } = await window.auausaveDB.session();
     if (data.session) {
-      updateDatabaseStatusUi("กำลังบันทึกลง Supabase...", false);
+      updateDatabaseStatusUi(AdminChromeText.status.saving, false);
       const snapshot = structuredClone(db);
       databaseSyncQueue = databaseSyncQueue
         .catch(() => {})
@@ -640,14 +640,14 @@ async function syncDatabaseInBackground() {
       const synced = await databaseSyncQueue;
       applySyncedMediaUrls(synced, snapshot);
       adminDatabaseLoaded = true;
-      updateDatabaseStatusUi("บันทึกลง Supabase แล้ว", true);
+      updateDatabaseStatusUi(AdminChromeText.status.saved, true);
       return true;
     }
     return true;
   } catch (error) {
     console.warn("Supabase sync:", error.message);
     adminDatabaseLoaded = false;
-    updateDatabaseStatusUi(`บันทึกไม่สำเร็จ: ${error.message}`, false);
+    updateDatabaseStatusUi(`${AdminChromeText.status.saveFailed}: ${error.message}`, false);
     toast(`บันทึกบนเครื่องแล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: ${error.message}`);
     return false;
   }
@@ -1745,27 +1745,454 @@ let youtubeAdminTab = "content";
 let previousAdminTab = "dashboard";
 const yearlyAdminTabs = { presenters: "content", awards: "content" };
 let previousYearlyAdminTab = "dashboard";
+// Lucide SVG geometry, bundled locally so navigation never depends on a CDN.
+// Copyright Lucide Icons and Contributors; see admin/sidebar-icons.LICENSE.
+const ADMIN_SIDEBAR_ICONS = {
+  "LayoutGrid":
+    '<rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect>',
+  "BarChart3":
+    '<path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path>',
+  "CalendarDays":
+    '<path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path><path d="M16 18h.01"></path>',
+  "Layers":
+    '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path>',
+  "Clock": '<circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path>',
+  "Folder":
+    '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>',
+  "User":
+    '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>',
+  "BadgeCheck":
+    '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"></path><path d="m9 12 2 2 4-4"></path>',
+  "Award":
+    '<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"></path><circle cx="12" cy="8" r="6"></circle>',
+  "Heart":
+    '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"></path>',
+  "Home":
+    '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>',
+  "Database":
+    '<ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path>',
+  "ChevronLeft": '<path d="m15 18-6-6 6-6"></path>',
+  "ChevronRight": '<path d="m9 18 6-6-6-6"></path>',
+  "ExternalLink":
+    '<path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>',
+  "Menu": '<path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h16"></path>',
+  "X": '<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>',
+  "ChevronDown": '<path d="m6 9 6 6 6-6"></path>',
+  "LogOut":
+    '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path>',
+};
 const ADMIN_MENU_ITEMS = [
-  ["dashboard", "⌂", "Dashboard"],
-  ["analytics", "▥", "Analytics"],
-  ["pagecontent", "▤", "Homepage"],
-  ["artists", "◉", "Artist"],
-  ["events", "▦", "Schedule"],
-  ["series", "▤", "Series"],
-  ["timeline", "◷", "Timeline"],
-  ["presenters", "✦", "Presenters"],
-  ["awards", "◇", "Awards"],
-  ["projects", "◆", "Projects"],
-  ["fanbases", "◎", "Fanbase Socials"],
-  ["master", "⚙", "Master Data"],
+  ["dashboard", "LayoutGrid", "Dashboard"],
+  ["analytics", "BarChart3", "Analytics"],
+  ["events", "CalendarDays", "Schedule"],
+  ["series", "Layers", "Series"],
+  ["timeline", "Clock", "Timeline"],
+  ["projects", "Folder", "Projects"],
+  ["artists", "User", "Artist"],
+  ["presenters", "BadgeCheck", "Presenters"],
+  ["awards", "Award", "Awards"],
+  ["fanbases", "Heart", "Fanbase Socials"],
+  ["pagecontent", "Home", "Homepage"],
+  ["master", "Database", "Master Data"],
 ];
-function adminSidebarMarkup(backHref = "#home", backLabel = "← กลับหน้าเว็บไซต์") {
-  const buttons = ADMIN_MENU_ITEMS.map(
-    ([id, icon, label]) =>
-      `<button data-icon="${icon}" class="${adminTab === id ? "active" : ""}" onclick="adminTab='${id}';if('${id}'==='artists')artistManagerArtistId='';admin()">${icon} &nbsp; ${label}</button>`,
-  ).join("");
-  return `<aside class="sidebar"><div class="brand"><i></i>AUAUSAVE HOUSE</div><div class="side-nav">${buttons}</div><a class="back" href="${backHref}">${backLabel}</a></aside>`;
+const ADMIN_MENU_GROUPS = [
+  [AdminChromeText.groups.overview, ["dashboard", "analytics"]],
+  [AdminChromeText.groups.schedule, ["events", "series", "timeline", "projects"]],
+  [AdminChromeText.groups.people, ["artists", "presenters", "awards", "fanbases"]],
+  [AdminChromeText.groups.website, ["pagecontent", "master"]],
+];
+const ADMIN_SIDEBAR_STORAGE_KEY = "auausave-admin-sidebar-collapsed";
+let adminSidebarCollapsed = false;
+try {
+  adminSidebarCollapsed = localStorage.getItem(ADMIN_SIDEBAR_STORAGE_KEY) === "true";
+} catch (_) {
+  /* Navigation also works when browser storage is unavailable. */
 }
+let adminSidebarDrawerOpen = false;
+let adminSidebarReturnFocus = null;
+let adminSidebarTabletExpanded = false;
+
+function adminSidebarRouteTab() {
+  const tab = new URL(location.href).searchParams.get("tab");
+  return ADMIN_MENU_ITEMS.some(([id]) => id === tab) ? tab : "dashboard";
+}
+if (window.PublicRoutes?.resolve(location) === "admin" || location.hash === "#admin")
+  adminTab = adminSidebarRouteTab();
+
+function adminSidebarIcon(name) {
+  return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ADMIN_SIDEBAR_ICONS[name]}</svg>`;
+}
+function adminSidebarIsTablet() {
+  return Boolean(window.matchMedia?.("(min-width: 768px) and (max-width: 1279px)").matches);
+}
+function adminSidebarIsCollapsed() {
+  if (window.matchMedia?.("(max-width: 767px)").matches) return false;
+  return adminSidebarIsTablet() ? !adminSidebarTabletExpanded : adminSidebarCollapsed;
+}
+function adminSidebarAccountMarkup() {
+  const email = typeof currentAdminEmail === "string" ? currentAdminEmail : "";
+  const initial = (email.trim()[0] || "A").toUpperCase();
+  return `<div class="admin-sidebar-account"><span class="admin-avatar" role="img" aria-label="${escapePageText(email || AdminChromeText.administrator)}">${escapePageText(initial)}</span><div class="admin-sidebar-account-copy"><strong class="admin-sidebar-account-email" title="${escapePageText(email)}">${escapePageText(email || AdminChromeText.administrator)}</strong><a href="/">${AdminChromeText.viewWebsite}</a></div><button type="button" class="admin-sidebar-logout" aria-label="${AdminChromeText.logOut}" title="${AdminChromeText.logOut}" onclick="adminSignOut()">${adminSidebarIcon("LogOut")}</button></div>`;
+}
+function adminSidebarUpcomingCount() {
+  // Read the same Supabase-backed data, Master settings and range as Dashboard.
+  const today = new Date().toISOString().slice(0, 10);
+  return dashboardCurrentRangeItems().filter((event) => event.date >= today).length;
+}
+function adminSidebarMarkup() {
+  const count = adminSidebarUpcomingCount();
+  const collapsed = adminSidebarIsCollapsed();
+  const groups = ADMIN_MENU_GROUPS.map(
+    ([title, ids], index) =>
+      `<section class="admin-sidebar-group" aria-labelledby="admin-menu-group-${index}"><h2 class="admin-sidebar-group-title" id="admin-menu-group-${index}">${title}</h2>${ids
+        .map((id) => {
+          const [, icon, label] = ADMIN_MENU_ITEMS.find((item) => item[0] === id);
+          return `<a class="admin-sidebar-link${adminTab === id ? " active" : ""}" href="/admin/?tab=${id}" data-admin-tab="${id}" title="${label}" aria-label="${label}"${adminTab === id ? ' aria-current="page"' : ""}>${adminSidebarIcon(icon)}<span class="admin-sidebar-label">${label}</span>${id === "events" ? `<span class="admin-sidebar-badge"${count ? "" : " hidden"}>${count || ""}</span>` : ""}</a>`;
+        })
+        .join("")}</section>`,
+  ).join("");
+  return `<aside class="sidebar admin-sidebar${collapsed ? " is-collapsed" : ""}" id="admin-sidebar" tabindex="-1"><div class="admin-sidebar-brand"><div class="admin-sidebar-brand-copy"><strong>${AdminChromeText.brand}</strong><span>${AdminChromeText.console}</span></div><button class="admin-sidebar-toggle" type="button" data-sidebar-toggle aria-label="${collapsed ? AdminChromeText.expandMenu : AdminChromeText.collapseMenu}" title="${collapsed ? AdminChromeText.expandMenu : AdminChromeText.collapseMenu}" aria-expanded="${!collapsed}" aria-controls="admin-sidebar">${adminSidebarIcon(collapsed ? "ChevronRight" : "ChevronLeft")}</button><button class="admin-sidebar-close" type="button" data-sidebar-close aria-label="${AdminChromeText.closeMenu}">${adminSidebarIcon("X")}</button></div><nav class="side-nav" aria-label="${AdminChromeText.adminMenu}">${groups}</nav><footer class="admin-sidebar-footer"><a class="admin-sidebar-link admin-sidebar-website" href="/" title="${AdminChromeText.viewWebsite}" aria-label="${AdminChromeText.viewWebsite}">${adminSidebarIcon("ExternalLink")}<span class="admin-sidebar-label">${AdminChromeText.viewWebsite}</span></a>${adminSidebarAccountMarkup()}</footer></aside><button class="admin-sidebar-backdrop" type="button" data-sidebar-close aria-label="${AdminChromeText.closeMenu}" tabindex="-1" hidden></button>`;
+}
+function syncAdminSidebarLayout() {
+  const sidebar = app.querySelector(".admin-sidebar");
+  if (!sidebar) {
+    closeAdminSidebar(false);
+    closeAdminRangeSheet();
+    return;
+  }
+  if (!app.querySelector(".dashboard-main")) closeAdminRangeSheet();
+  // Load navigation and mobile control fonts only while using the admin shell.
+  if (!document.getElementById("admin-sidebar-fonts")) {
+    const fonts = document.createElement("link");
+    fonts.id = "admin-sidebar-fonts";
+    fonts.rel = "stylesheet";
+    fonts.href =
+      "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@600;700&display=swap";
+    document.head.append(fonts);
+  }
+  const collapsed = adminSidebarIsCollapsed();
+  sidebar.closest(".admin-shell").classList.toggle("sidebar-collapsed", collapsed);
+  sidebar.classList.toggle("is-collapsed", collapsed);
+  const toggle = sidebar.querySelector("[data-sidebar-toggle]");
+  const toggleLabel = collapsed ? AdminChromeText.expandMenu : AdminChromeText.collapseMenu;
+  toggle.setAttribute("aria-label", toggleLabel);
+  toggle.setAttribute("title", toggleLabel);
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  const toggleIcon = adminSidebarIcon(collapsed ? "ChevronRight" : "ChevronLeft");
+  if (toggle.innerHTML !== toggleIcon) toggle.innerHTML = toggleIcon;
+  if (
+    (window.PublicRoutes?.resolve(location) === "admin" || location.hash === "#admin") &&
+    adminTab !== adminSidebarRouteTab()
+  ) {
+    const url = new URL(location.href);
+    url.searchParams.set("tab", adminTab);
+    history.replaceState(null, "", url);
+  }
+  syncAdminMobileHeader();
+  syncAdminResponsiveDashboard();
+  const badge = sidebar.querySelector(".admin-sidebar-badge");
+  const count = adminSidebarUpcomingCount();
+  if (badge) {
+    badge.hidden = count === 0;
+    const label = count ? String(count) : "";
+    if (badge.textContent !== label) badge.textContent = label;
+  }
+  // A content re-render must never leave the page locked behind a removed drawer.
+  if (adminSidebarDrawerOpen && !sidebar.classList.contains("is-drawer-open"))
+    closeAdminSidebar(false);
+}
+function toggleAdminSidebar() {
+  if (adminSidebarIsTablet()) {
+    if (adminSidebarDrawerOpen) closeAdminSidebar();
+    else {
+      adminSidebarTabletExpanded = true;
+      syncAdminSidebarLayout();
+      openAdminSidebar();
+    }
+    return;
+  }
+  adminSidebarCollapsed = !adminSidebarCollapsed;
+  try {
+    localStorage.setItem(ADMIN_SIDEBAR_STORAGE_KEY, String(adminSidebarCollapsed));
+  } catch (_) {}
+  syncAdminSidebarLayout();
+}
+function openAdminSidebar() {
+  if (!window.matchMedia("(max-width: 1279px)").matches) return;
+  const sidebar = app.querySelector(".admin-sidebar");
+  if (!sidebar) return;
+  adminSidebarReturnFocus = document.activeElement;
+  adminSidebarDrawerOpen = true;
+  sidebar.classList.add("is-drawer-open");
+  sidebar.setAttribute("role", "dialog");
+  sidebar.setAttribute("aria-modal", "true");
+  sidebar.setAttribute("aria-label", AdminChromeText.adminMenu);
+  app.querySelector(".admin-sidebar-backdrop").hidden = false;
+  app.querySelector("[data-sidebar-open]")?.setAttribute("aria-expanded", "true");
+  app.querySelector(".admin-main").inert = true;
+  app.querySelector(".admin-mobile-header").inert = true;
+  document.body.classList.add("admin-sidebar-drawer-open");
+  document.documentElement.classList.add("admin-sidebar-drawer-open");
+  sidebar
+    .querySelector(adminSidebarIsTablet() ? "[data-sidebar-toggle]" : ".admin-sidebar-close")
+    .focus();
+}
+function closeAdminSidebar(restoreFocus = true) {
+  if (!adminSidebarDrawerOpen) return;
+  adminSidebarDrawerOpen = false;
+  adminSidebarTabletExpanded = false;
+  const sidebar = app.querySelector(".admin-sidebar");
+  sidebar?.classList.remove("is-drawer-open");
+  ["role", "aria-modal", "aria-label"].forEach((attr) => sidebar?.removeAttribute(attr));
+  const backdrop = app.querySelector(".admin-sidebar-backdrop");
+  if (backdrop) backdrop.hidden = true;
+  const main = app.querySelector(".admin-main");
+  if (main) main.inert = false;
+  const mobileHeader = app.querySelector(".admin-mobile-header");
+  if (mobileHeader) mobileHeader.inert = false;
+  app.querySelector("[data-sidebar-open]")?.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("admin-sidebar-drawer-open");
+  document.documentElement.classList.remove("admin-sidebar-drawer-open");
+  syncAdminSidebarLayout();
+  if (restoreFocus) {
+    const target =
+      adminSidebarReturnFocus?.isConnected && adminSidebarReturnFocus.getClientRects().length
+        ? adminSidebarReturnFocus
+        : app.querySelector(
+            window.matchMedia("(max-width: 767px)").matches
+              ? "[data-sidebar-open]"
+              : "[data-sidebar-toggle]",
+          );
+    target?.focus();
+  }
+}
+document.addEventListener(
+  "click",
+  (event) => {
+    const target = event.target.closest?.(
+      "[data-sidebar-toggle], [data-sidebar-open], [data-sidebar-close], [data-admin-tab]",
+    );
+    if (!target) return;
+    if (target.hasAttribute("data-sidebar-toggle")) return toggleAdminSidebar();
+    if (target.hasAttribute("data-sidebar-open")) return openAdminSidebar();
+    if (target.hasAttribute("data-sidebar-close")) return closeAdminSidebar();
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    closeAdminSidebar(false);
+    const id = target.dataset.adminTab;
+    if (adminTab !== id) history.pushState(null, "", target.href);
+    adminTab = id;
+    if (id === "artists") artistManagerArtistId = "";
+    admin();
+    scrollPageToTop();
+    requestAnimationFrame(() => {
+      if (window.matchMedia("(max-width: 767px)").matches)
+        app.querySelector("[data-sidebar-open]")?.focus();
+      else app.querySelector(`[data-admin-tab="${id}"]`)?.focus();
+    });
+  },
+  true,
+); // Handle sidebar links before PublicRoutes' shared document listener.
+document.addEventListener("keydown", (event) => {
+  if (!adminSidebarDrawerOpen) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeAdminSidebar();
+    return;
+  }
+  if (event.key !== "Tab") return;
+  const focusable = [...app.querySelectorAll(".admin-sidebar a, .admin-sidebar button")].filter(
+    (el) => el.getClientRects().length,
+  );
+  const first = focusable[0],
+    last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
+function syncAdminSidebarRoute(event) {
+  if (window.SeriesFeature?.guardAdminNavigation?.(event)) return;
+  if (window.PublicRoutes?.resolve(location) === "admin" || location.hash === "#admin")
+    adminTab = adminSidebarRouteTab();
+  closeAdminSidebar(false);
+  closeAdminRangeSheet();
+}
+window.addEventListener("popstate", syncAdminSidebarRoute);
+window.addEventListener("hashchange", syncAdminSidebarRoute);
+window.addEventListener("publicroutechange", syncAdminSidebarRoute);
+function syncAdminResponsiveBreakpoint() {
+  closeAdminSidebar();
+  closeAdminRangeSheet();
+  syncAdminSidebarLayout();
+}
+window.matchMedia("(max-width: 767px)").addEventListener("change", syncAdminResponsiveBreakpoint);
+window.matchMedia("(min-width: 1280px)").addEventListener("change", syncAdminResponsiveBreakpoint);
+new MutationObserver(syncAdminSidebarLayout).observe(app, { childList: true, subtree: true });
+
+function syncAdminMobileHeader() {
+  const shell = app.querySelector(".admin-shell");
+  if (!shell) return;
+  let header = shell.querySelector(".admin-mobile-header");
+  if (!header) {
+    header = document.createElement("header");
+    header.className = "admin-mobile-header";
+    shell.insertBefore(header, shell.querySelector(".admin-main"));
+  }
+  const email = typeof currentAdminEmail === "string" ? currentAdminEmail : "";
+  const connected = typeof adminDatabaseLoaded !== "undefined" && adminDatabaseLoaded;
+  const status =
+    typeof adminDatabaseStatus === "string" ? adminDatabaseStatus : AdminChromeText.status.connecting;
+  const markup = `<button class="admin-sidebar-open" type="button" data-sidebar-open aria-label="${AdminChromeText.openMenu}" aria-controls="admin-sidebar" aria-expanded="${adminSidebarDrawerOpen}">${adminSidebarIcon("Menu")}</button><div class="admin-mobile-brand"><strong>${AdminChromeText.brand}</strong><span>${AdminChromeText.badge}</span></div><span class="admin-mobile-status${connected ? " is-connected" : ""}" role="img" aria-label="${AdminChromeText.supabase}: ${escapePageText(status)}" title="${escapePageText(status)}"></span><span class="admin-avatar" role="img" aria-label="${escapePageText(email || AdminChromeText.administrator)}" title="${escapePageText(email)}">${escapePageText((email.trim()[0] || "A").toUpperCase())}</span>`;
+  // Avoid replacing controls on unrelated mutations and disrupting keyboard focus.
+  const contentKey = JSON.stringify([email, connected, status]);
+  if (header.dataset.contentKey !== contentKey) {
+    header.dataset.contentKey = contentKey;
+    header.innerHTML = markup;
+  }
+}
+function syncAdminResponsiveDashboard() {
+  const main = app.querySelector(".dashboard-main");
+  if (!main) return;
+  const filter = main.querySelector(".dash-filter");
+  if (filter) {
+    let summary = filter.querySelector(".admin-range-summary");
+    if (!summary) {
+      summary = document.createElement("button");
+      summary.type = "button";
+      summary.className = "admin-range-summary";
+      summary.setAttribute("aria-haspopup", "dialog");
+      summary.addEventListener("click", openAdminRangeSheet);
+      filter.prepend(summary);
+    }
+    const months = [
+      "ม.ค.",
+      "ก.พ.",
+      "มี.ค.",
+      "เม.ย.",
+      "พ.ค.",
+      "มิ.ย.",
+      "ก.ค.",
+      "ส.ค.",
+      "ก.ย.",
+      "ต.ค.",
+      "พ.ย.",
+      "ธ.ค.",
+    ];
+    const count = dashboardCurrentRangeItems().length;
+    const markup = `<span><small>ช่วงเวลา · พบ ${count} งาน</small><strong>${months[dashMonthFrom - 1]} ${dashYearFrom} – ${months[dashMonthTo - 1]} ${dashYearTo}</strong></span>${adminSidebarIcon("ChevronDown")}`;
+    if (summary.innerHTML !== markup) summary.innerHTML = markup;
+  }
+  const section = main.querySelector(".dash-type-summary");
+  const table = section?.querySelector(".dash-type-table");
+  if (!table) return;
+  let cards = section.querySelector(".admin-type-cards");
+  if (!cards) {
+    cards = document.createElement("div");
+    cards.className = "admin-type-cards";
+    cards.tabIndex = 0;
+    cards.setAttribute("role", "region");
+    cards.setAttribute("aria-label", "สรุปตามประเภทงาน เลื่อนเพื่อดูทั้งหมด");
+    section.append(cards);
+  }
+  const labels = [...table.querySelectorAll(".dash-type-row.head > span")];
+  const markup = [...table.querySelectorAll(".type-card")]
+    .map((card, index) => {
+      const label = labels[index]?.textContent.trim() || "";
+      const color = getComputedStyle(card, "::before").backgroundColor;
+      return `<article style="--type-color:${color}"><span>${escapePageText(label)}</span><b>${escapePageText(card.querySelector("b")?.textContent || "0")}</b></article>`;
+    })
+    .join("");
+  if (cards.innerHTML !== markup) cards.innerHTML = markup;
+}
+function openAdminRangeSheet() {
+  if (document.getElementById("admin-range-sheet")) return;
+  const fields = app.querySelector(".dash-filter-fields")?.cloneNode(true);
+  if (!fields) return;
+  fields.querySelectorAll("button").forEach((button) => button.remove());
+  fields.querySelectorAll("select").forEach((select) => {
+    select.removeAttribute("onchange");
+    select.name = select.dataset.range;
+    const value = {
+      yearFrom: dashYearFrom,
+      yearTo: dashYearTo,
+      monthFrom: dashMonthFrom,
+      monthTo: dashMonthTo,
+    }[select.dataset.range];
+    [...select.options].forEach((option) =>
+      option.toggleAttribute("selected", option.value === String(value)),
+    );
+  });
+  const dialog = document.createElement("dialog");
+  dialog.id = "admin-range-sheet";
+  dialog.className = "admin-range-sheet";
+  dialog.setAttribute("aria-labelledby", "admin-range-sheet-title");
+  dialog.innerHTML = `<form><div class="admin-range-sheet-heading"><h2 id="admin-range-sheet-title">เลือกช่วงเวลา</h2><button type="button" data-range-close aria-label="ปิดช่วงเวลา">${adminSidebarIcon("X")}</button></div>${fields.outerHTML}<div class="admin-range-sheet-actions"><button type="button" data-range-reset>รีเซ็ต</button><button type="submit">ใช้ช่วงเวลานี้</button></div></form>`;
+  dialog.querySelector("[data-range-close]").addEventListener("click", closeAdminRangeSheet);
+  dialog.querySelector("[data-range-reset]").addEventListener("click", () => {
+    resetDashboardRange();
+    const values = {
+      yearFrom: dashYearFrom,
+      yearTo: dashYearTo,
+      monthFrom: dashMonthFrom,
+      monthTo: dashMonthTo,
+    };
+    dialog.querySelectorAll("select").forEach((select) => {
+      select.value = values[select.dataset.range];
+    });
+  });
+  dialog.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    dashYearFrom = Number(values.yearFrom);
+    dashYearTo = Number(values.yearTo);
+    dashMonthFrom = Number(values.monthFrom);
+    dashMonthTo = Number(values.monthTo);
+    const invalid = dashboardRangeStartValue() > dashboardRangeEndValue();
+    setDashboardRange("monthTo", values.monthTo);
+    if (!invalid) closeAdminRangeSheet();
+  });
+  dialog.addEventListener("click", (event) => {
+    const rect = dialog.getBoundingClientRect();
+    if (
+      event.target === dialog &&
+      (event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom)
+    )
+      closeAdminRangeSheet();
+  });
+  dialog.addEventListener(
+    "close",
+    () => {
+      dialog.remove();
+      document.documentElement.classList.remove("admin-range-sheet-open");
+      document.body.classList.remove("admin-range-sheet-open");
+      requestAnimationFrame(() => {
+        const summary = app.querySelector(".admin-range-summary");
+        const target = summary?.getClientRects().length
+          ? summary
+          : app.querySelector(".dash-filter select");
+        target?.focus();
+      });
+    },
+    { once: true },
+  );
+  document.body.append(dialog);
+  document.documentElement.classList.add("admin-range-sheet-open");
+  document.body.classList.add("admin-range-sheet-open");
+  dialog.showModal();
+  dialog.querySelector("select").focus();
+}
+function closeAdminRangeSheet() {
+  document.getElementById("admin-range-sheet")?.close();
+}
+
 function admin() {
   if (adminTab === "series") {
     if (adminAuthenticated) SeriesFeature.admin.render();
@@ -2839,7 +3266,7 @@ let adminAuthenticated = false;
 let currentAdminEmail = "";
 let adminAuthRequest = 0;
 let adminDatabaseLoaded = false;
-let adminDatabaseStatus = "กำลังเชื่อมต่อ Supabase...";
+let adminDatabaseStatus = AdminChromeText.status.connecting;
 
 const renderAdminWithAuthControls = admin;
 admin = function () {
@@ -2847,13 +3274,15 @@ admin = function () {
   if (!adminAuthenticated) return;
   insertPageContentSettingsForAdminTab();
   document.querySelector(".db-connect-btn")?.remove();
-  const main = document.querySelector(".admin-main");
+  insertAdminGlobalHeader(document.querySelector(".admin-main"));
+};
+function insertAdminGlobalHeader(main) {
   if (main && !main.querySelector(".admin-global-header"))
     main.insertAdjacentHTML(
       "afterbegin",
-      `<header class="admin-global-header"><div class="admin-global-title"><span>ADMIN</span><strong>AUAUSAVE HOUSE</strong></div><div class="admin-global-actions"><span class="admin-db-status ${adminDatabaseLoaded ? "is-connected" : "has-error"}"><i></i>${adminDatabaseStatus}</span>${currentAdminEmail ? `<span class="admin-user-email" title="${escapePageText(currentAdminEmail)}"><b>●</b>${escapePageText(currentAdminEmail)}</span>` : ""}<a href="#home">ดูหน้าบ้าน </a><button class="btn outline admin-logout-btn" onclick="adminSignOut()">ออกจากระบบ</button></div></header>`,
+      `<header class="admin-global-header"><div class="admin-global-title"><span>${AdminChromeText.badge}</span><strong>${AdminChromeText.brand}</strong></div><div class="admin-global-actions"><span class="admin-db-status ${adminDatabaseLoaded ? "is-connected" : "has-error"}"><i></i>${adminDatabaseStatus}</span>${currentAdminEmail ? `<span class="admin-user-email" title="${escapePageText(currentAdminEmail)}"><b>●</b>${escapePageText(currentAdminEmail)}</span>` : ""}<a href="#home">${AdminChromeText.viewSite}</a><button class="btn outline admin-logout-btn" aria-label="${AdminChromeText.logOut}" onclick="adminSignOut()">${AdminChromeText.logOut}</button></div></header>`,
     );
-};
+}
 
 function youtubeCategoryAdminPanel() {
   const categories = db.siteSettings.youtubeCategories;
@@ -3580,7 +4009,7 @@ admin = function () {
 };
 
 async function connectAdminDatabase() {
-  adminDatabaseStatus = "กำลังเชื่อมต่อ Supabase...";
+  adminDatabaseStatus = AdminChromeText.status.connecting;
   try {
     const localPageCopy = structuredClone(db.siteSettings?.pageCopy || {});
     const remote = await window.auausaveDB.load();
@@ -3604,20 +4033,20 @@ async function connectAdminDatabase() {
         /\/settings\/homepage\/timeline\/\d+\/poster\./.test(item.poster),
     );
     if (hasLegacyTimelineMedia || legacyHeroNeedsCleanup) {
-      adminDatabaseStatus = "กำลังจัดระเบียบข้อมูลเว็บไซต์...";
+      adminDatabaseStatus = AdminChromeText.status.organizing;
       db = await window.auausaveDB.save(structuredClone(db));
     }
     localStorage.setItem("auausave-house-db-v9", JSON.stringify(db));
     adminDatabaseLoaded = true;
-    adminDatabaseStatus = "เชื่อมต่อ Supabase แล้ว";
+    adminDatabaseStatus = AdminChromeText.status.connected;
   } catch (error) {
     adminDatabaseLoaded = false;
-    adminDatabaseStatus = `เชื่อมต่อไม่สำเร็จ: ${error.message}`;
+    adminDatabaseStatus = `${AdminChromeText.status.connectionFailed}: ${error.message}`;
   }
 }
 
 function renderAdminLogin(message = "") {
-  app.innerHTML = `<main class="admin-login-page"><section class="admin-login-card"><a class="admin-login-brand" href="#home"><i></i>AUAUSAVE HOUSE</a><small>ADMIN MANAGEMENT</small><h1>เข้าสู่ระบบหลังบ้าน</h1><p>กรอกอีเมลและรหัสผ่านของผู้ดูแลระบบเพื่อจัดการข้อมูลเว็บไซต์</p>${message ? `<div class="admin-login-error">${message}</div>` : ""}<form onsubmit="adminSignIn(event)"><div class="field"><label>อีเมลผู้ดูแลระบบ</label><input name="email" type="email" autocomplete="username" placeholder="admin@example.com" required></div><div class="field"><label>รหัสผ่าน</label><input name="password" type="password" autocomplete="current-password" required></div><button class="btn admin-login-submit" type="submit">เข้าสู่หน้าจัดการ</button></form><a class="admin-login-back" href="#home">← กลับหน้าเว็บไซต์</a></section></main>`;
+  app.innerHTML = `<main class="admin-login-page"><section class="admin-login-card"><a class="admin-login-brand" href="#home"><i></i>AUAUSAVE HOUSE</a><small>ADMIN MANAGEMENT</small><h1>เข้าสู่ระบบหลังบ้าน</h1><p>กรอกอีเมลและรหัสผ่านของผู้ดูแลระบบเพื่อจัดการข้อมูลเว็บไซต์</p>${message ? `<div class="admin-login-error">${message}</div>` : ""}<form onsubmit="adminSignIn(event)"><div class="field"><label>อีเมลผู้ดูแลระบบ</label><input name="email" type="email" autocomplete="username" placeholder="admin@example.com" required></div><div class="field"><label>รหัสผ่าน</label><input name="password" type="password" autocomplete="current-password" required></div><button class="btn admin-login-submit" type="submit">เข้าสู่หน้าจัดการ</button></form><a class="admin-login-back" href="#home">← ${AdminChromeText.viewWebsite}</a></section></main>`;
 }
 
 async function requestAdminAccess() {
@@ -3685,7 +4114,7 @@ async function adminSignOut() {
   adminAuthenticated = false;
   currentAdminEmail = "";
   adminDatabaseLoaded = false;
-  adminDatabaseStatus = "กำลังเชื่อมต่อ Supabase...";
+  adminDatabaseStatus = AdminChromeText.status.connecting;
   adminTab = "dashboard";
   renderAdminLogin();
   toast("ออกจากระบบแล้ว");
@@ -4495,13 +4924,13 @@ function applyCroppedImage() {
   const ratio = cropRatio(),
     output = document.createElement("canvas");
   output.width =
-    state.preset.shape === "project-banner"
+    state.preset.outputWidth || (state.preset.shape === "project-banner"
       ? 1600
       : state.orientation === "landscape"
         ? 1200
         : state.orientation === "square"
           ? 1000
-          : 900;
+          : 900);
   output.height = state.preset.shape === "project-banner" ? 400 : Math.round(output.width / ratio);
   drawCropState(output.getContext("2d"), output.width, output.height, state);
   const data = output.toDataURL("image/jpeg", 0.88),
@@ -4521,7 +4950,7 @@ function applyCroppedImage() {
   if (submit) submit.disabled = false;
   document.querySelector("#cropImageModal")?.remove();
   cropImageState = null;
-  toast("ปรับรูปเรียบร้อยแล้ว กดบันทึกเพื่อยืนยัน");
+  toast(state.input.closest(".series-admin-modal") ? "Image ready. Save to confirm." : "ปรับรูปเรียบร้อยแล้ว กดบันทึกเพื่อยืนยัน");
 }
 function openCropImage(input, field, image, preset) {
   cropImageState = {
@@ -4545,13 +4974,15 @@ function openCropImage(input, field, image, preset) {
 handleImageUpload = function (input, field) {
   const file = input.files?.[0];
   if (!file) return;
+  const seriesEditor = input.closest(".series-admin-modal");
+  const imageError = seriesEditor ? "Could not read this image. Choose a different file." : "ไม่สามารถอ่านไฟล์รูปนี้ได้ กรุณาเลือกไฟล์ใหม่";
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    toast("รองรับเฉพาะไฟล์ JPG, JPEG, PNG และ WebP");
+    toast(seriesEditor ? "Choose a JPG, PNG or WebP image." : "รองรับเฉพาะไฟล์ JPG, JPEG, PNG และ WebP");
     input.value = "";
     return;
   }
   if (file.size > 8 * 1024 * 1024) {
-    toast("กรุณาเลือกรูปขนาดไม่เกิน 8 MB");
+    toast(seriesEditor ? "Choose an image no larger than 8 MB." : "กรุณาเลือกรูปขนาดไม่เกิน 8 MB");
     input.value = "";
     return;
   }
@@ -4559,6 +4990,7 @@ handleImageUpload = function (input, field) {
   reader.onload = () => {
     const image = new Image();
     image.onload = () => {
+      if (seriesEditor && !seriesEditor.isConnected) return;
       if (field === "banner") {
         const hidden = document.querySelector('#modal [name="banner"]'),
           preview = document.querySelector("#uploadPreview_banner");
@@ -4577,13 +5009,13 @@ handleImageUpload = function (input, field) {
     };
     image.onerror = () => {
       input.value = "";
-      toast("ไม่สามารถอ่านไฟล์รูปนี้ได้ กรุณาเลือกไฟล์ใหม่");
+      toast(imageError);
     };
     image.src = reader.result;
   };
   reader.onerror = () => {
     input.value = "";
-    toast("ไม่สามารถอ่านไฟล์รูปนี้ได้ กรุณาเลือกไฟล์ใหม่");
+    toast(imageError);
   };
   reader.readAsDataURL(file);
 };
@@ -10565,6 +10997,7 @@ function openAdminEventForDate(date) {
   openForm("events");
   const input = document.querySelector('#modal [name="date"]');
   if (input && !input.value) input.value = date;
+  setMobileScheduleFormBaseline();
 }
 function openAdminEventDetail(id) {
   const event = db.events.find((item) => item.id === id);
@@ -10575,11 +11008,453 @@ function openAdminEventDetail(id) {
   );
 }
 
+/* Adapt the existing event form; field names and submitForm stay unchanged. */
+const mobileScheduleFormStates = new WeakMap();
+function scheduleFormSignature(form) {
+  return JSON.stringify(
+    [...form.querySelectorAll("input,select,textarea")].map((control) => [
+      control.name,
+      control.value,
+      control.type === "checkbox" || control.type === "radio" ? control.checked : null,
+    ]),
+  );
+}
+function setMobileScheduleFormBaseline() {
+  const form = document.querySelector("#modal form"),
+    state = form && mobileScheduleFormStates.get(form);
+  if (state) state.initial = scheduleFormSignature(form);
+}
+function enhanceMobileScheduleForm(id = "") {
+  const modal = document.getElementById("modal"),
+    form = modal?.querySelector("form");
+  if (!form) return;
+  if (!mobileScheduleFormStates.has(form))
+    mobileScheduleFormStates.set(form, {
+      id,
+      initial: scheduleFormSignature(form),
+      trigger: document.activeElement,
+      submitting: false,
+      mobile: false,
+      url: location.href,
+      historyState: history.state,
+    });
+  const state = mobileScheduleFormStates.get(form);
+  if (!window.matchMedia("(max-width: 767px)").matches || state.mobile) return;
+  state.mobile = true;
+  modal.classList.add("mobile-schedule-form");
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-labelledby", "mobile-schedule-title");
+  form.noValidate = true;
+  const head = modal.querySelector(".modal-head"),
+    close = head.querySelector(".close"),
+    title = head.querySelector("h2");
+  title.id = "mobile-schedule-title";
+  title.textContent = id ? "แก้ไขตารางงาน" : "เพิ่มตารางงาน";
+  close.setAttribute("aria-label", "ปิด");
+  close.innerHTML = adminSidebarIcon("X");
+  head.prepend(close);
+  head.insertAdjacentHTML("beforeend", '<span class="mobile-schedule-required">* จำเป็น</span>');
+  const picker = form.querySelector(".event-artist-picker");
+  if (picker) {
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = picker.className + " field full";
+    fieldset.hidden = picker.hidden;
+    const legend = document.createElement("legend");
+    legend.textContent = "ศิลปิน *";
+    fieldset.append(legend);
+    picker.querySelectorAll("label").forEach((label, index) => {
+      label.insertAdjacentHTML(
+        "afterbegin",
+        `<i class="mobile-artist-dot" style="--artist-color:${calendarResponsiveArtistColor(label.querySelector("input").value, index)}" aria-hidden="true"></i>`,
+      );
+      fieldset.append(label);
+    });
+    picker.replaceWith(fieldset);
+  }
+  const types = form.querySelector("[data-event-type-picker]");
+  types?.querySelectorAll("label").forEach((label) => {
+    const input = label.querySelector("input"),
+      name = label.querySelector("span")?.textContent || input.value;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.mobileEventType = input.value;
+    button.setAttribute("aria-pressed", String(input.checked));
+    input.hidden = true;
+    button.append(input, document.createTextNode(name));
+    button.addEventListener("click", () => {
+      input.checked = !input.checked;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    label.replaceWith(button);
+  });
+  types?.querySelector("p")?.remove();
+  const participation = form.querySelector(".event-participation-fields");
+  const participationGroups = participation?.querySelectorAll(".event-participation-extras");
+  if (participationGroups?.length > 1) {
+    for (const group of [...participationGroups].slice(1)) {
+      participationGroups[0].append(...group.children);
+      group.remove();
+    }
+  }
+  const typeLabel = types?.closest(".field")?.querySelector(":scope > label");
+  if (typeLabel) typeLabel.textContent = "ประเภทงาน *";
+  for (const [name, label] of [
+    ["title", "ชื่องาน"],
+    ["date", "วันที่"],
+    ["place", "เวลา | สถานที่"],
+    ["source", "ลิงก์ข้อมูลต้นทาง"],
+  ]) {
+    const input = form.querySelector(`[name="${name}"]`),
+      field = input?.closest(".field"),
+      caption = field?.querySelector(":scope > label");
+    if (input && caption) {
+      input.id = `mobile-schedule-${name}`;
+      caption.htmlFor = input.id;
+      caption.textContent = label;
+    }
+  }
+  const titleInput = form.querySelector('[name="title"]');
+  if (titleInput) titleInput.placeholder = "เช่น MR.FANBOY FANMEET in JAPAN";
+  const clearError = (field) => {
+    field?.querySelectorAll(".mobile-field-error").forEach((error) => error.remove());
+    field?.querySelectorAll('[aria-invalid="true"]').forEach((control) => {
+      control.removeAttribute("aria-invalid");
+      control.removeAttribute("aria-describedby");
+    });
+    field?.removeAttribute("aria-invalid");
+    field?.removeAttribute("aria-describedby");
+  };
+  form.addEventListener("input", (event) => clearError(event.target.closest(".field")));
+  form.addEventListener("change", (event) => {
+    clearError(event.target.closest(".field"));
+    if (event.target.name === "eventType")
+      form
+        .querySelectorAll("[data-mobile-event-type]")
+        .forEach((button) =>
+          button.setAttribute("aria-pressed", String(button.querySelector("input").checked)),
+        );
+    const place = form.querySelector('[name="place"]');
+    if (place) place.required = false;
+  });
+  form.addEventListener(
+    "submit",
+    async (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (state.submitting || !validateMobileScheduleForm(form)) return;
+      state.submitting = true;
+      try {
+        await submitForm(event, "events", state.id);
+      } finally {
+        state.submitting = false;
+        if (form.isConnected && state.mobile !== window.matchMedia("(max-width: 767px)").matches)
+          syncResponsiveCalendarBreakpoint();
+      }
+    },
+    true,
+  );
+  modal.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeModal();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const controls = [...modal.querySelectorAll("button,input,select,textarea,a[href]")].filter(
+      (control) => !control.disabled && !control.hidden && control.getClientRects().length,
+    );
+    const first = controls[0],
+      last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+  document.documentElement.classList.add("mobile-schedule-open");
+  document.body.classList.add("mobile-schedule-open");
+  app.inert = true;
+  close.focus({ preventScroll: true });
+}
+function validateMobileScheduleForm(form) {
+  form.querySelectorAll(".mobile-field-error").forEach((error) => error.remove());
+  form.querySelectorAll('[aria-invalid="true"]').forEach((control) => {
+    control.removeAttribute("aria-invalid");
+    control.removeAttribute("aria-describedby");
+  });
+  const errors = [];
+  const addError = (field, control, message) => {
+    if (!field || errors.some((entry) => entry.field === field)) return;
+    const error = document.createElement("p");
+    error.className = "mobile-field-error";
+    error.id = `mobile-schedule-error-${errors.length}`;
+    error.textContent = message;
+    error.setAttribute("role", "alert");
+    field.append(error);
+    control.setAttribute("aria-invalid", "true");
+    control.setAttribute("aria-describedby", error.id);
+    errors.push({ field, control });
+  };
+  form.querySelectorAll("input,select,textarea").forEach((input) => {
+    if (!input.disabled && input.getClientRects().length && !input.checkValidity())
+      addError(
+        input.closest(".field"),
+        input,
+        input.validity.valueMissing ? "กรุณากรอกข้อมูลช่องนี้" : "กรุณาตรวจสอบรูปแบบข้อมูล",
+      );
+  });
+  const artists = form.querySelector(".event-artist-picker");
+  if (artists && !artists.hidden && !artists.querySelector("input:checked"))
+    addError(artists, artists.querySelector("input"), "กรุณาเลือกศิลปินอย่างน้อย 1 คน");
+  const types = form.querySelector("[data-event-type-picker]");
+  if (types && !types.querySelector("input:checked"))
+    addError(
+      types.closest(".field"),
+      types.querySelector("button"),
+      "กรุณาเลือกประเภทงานอย่างน้อย 1 ประเภท",
+    );
+  if (!errors.length) return true;
+  const grid = form.querySelector(".form-grid");
+  grid.scrollTop += errors[0].field.getBoundingClientRect().top - grid.getBoundingClientRect().top - 20;
+  errors[0].control.focus({ preventScroll: true });
+  return false;
+}
+function cleanupMobileScheduleForm(state) {
+  document.documentElement.classList.remove("mobile-schedule-open");
+  document.body.classList.remove("mobile-schedule-open");
+  app.inert = false;
+  if (!state.rebuilding)
+    requestAnimationFrame(() => {
+      if (state.trigger?.isConnected && state.trigger.getClientRects().length)
+        state.trigger.focus({ preventScroll: true });
+      else
+        app
+          .querySelector(".calendar-fab,.calendar-add,[data-sidebar-open]")
+          ?.focus({ preventScroll: true });
+    });
+}
+
+/* Calendar presentation for tablet and mobile; all records and filters stay shared. */
+function calendarResponsiveArtistColor(id, index = 0) {
+  return (
+    { AT01: "#3F7E87", AT02: "#4F8563", AT03: "#D04F4F", AT04: "#C97A3A" }[canonicalArtistId(id)] ||
+    artistDisplayColor(id, index)
+  );
+}
+function syncResponsiveCalendarBreakpoint() {
+  document.getElementById("calendar-month-sheet")?.close();
+  if (adminAuthenticated && adminTab === "events" && app.querySelector(".admin-calendar-main"))
+    admin();
+  const form = document.querySelector("#modal form"),
+    state = form && mobileScheduleFormStates.get(form);
+  if (!state || state.submitting) return;
+  if (window.matchMedia("(max-width: 767px)").matches) enhanceMobileScheduleForm(state.id);
+  else if (state.mobile) {
+    const values = [...form.querySelectorAll("input[name],select[name],textarea[name]")].map(
+      (input) => ({
+        name: input.name,
+        value: input.value,
+        checked: input.checked,
+        type: input.type,
+      }),
+    );
+    const editor = form.querySelector("[data-schedule-broadcast-editor]");
+    const editorCopy = editor?.cloneNode(true);
+    if (editorCopy)
+      [...editor.querySelectorAll("input,select")].forEach((input, index) => {
+        const copy = editorCopy.querySelectorAll("input,select")[index];
+        if (copy.tagName === "SELECT")
+          [...copy.options].forEach((option) =>
+            option.toggleAttribute("selected", option.value === input.value),
+          );
+        else copy.setAttribute("value", input.value);
+      });
+    state.rebuilding = true;
+    closeModal();
+    openForm("events", state.id);
+    const nextForm = document.querySelector("#modal form"),
+      nextState = mobileScheduleFormStates.get(nextForm),
+      indexes = {};
+    for (const value of values) {
+      const controls = [
+        ...nextForm.querySelectorAll("input[name],select[name],textarea[name]"),
+      ].filter((input) => input.name === value.name);
+      const input = controls[indexes[value.name] || 0];
+      indexes[value.name] = (indexes[value.name] || 0) + 1;
+      if (input) {
+        if (["checkbox", "radio"].includes(input.type)) input.checked = value.checked;
+        else input.value = value.value;
+      }
+    }
+    updateSeriesBroadcastForm();
+    if (editorCopy)
+      nextForm.querySelector("[data-schedule-broadcast-editor]")?.replaceWith(editorCopy);
+    const place = nextForm.querySelector('[name="place"]');
+    if (place) place.required = false;
+    nextState.initial = state.initial;
+    nextState.trigger = state.trigger;
+    nextForm.closest(".modal").querySelector(".close")?.focus();
+  }
+}
+window
+  .matchMedia("(max-width: 767px)")
+  .addEventListener("change", syncResponsiveCalendarBreakpoint);
+window
+  .matchMedia("(min-width: 1280px)")
+  .addEventListener("change", syncResponsiveCalendarBreakpoint);
+for (const eventName of ["popstate", "hashchange", "publicroutechange"])
+  window.addEventListener(eventName, () =>
+    document.getElementById("calendar-month-sheet")?.close(),
+  );
+for (const eventName of ["popstate", "hashchange", "publicroutechange"])
+  window.addEventListener(
+    eventName,
+    (event) => {
+      const modal = document.getElementById("modal"),
+        form = modal?.querySelector("form"),
+        state = form && mobileScheduleFormStates.get(form);
+      if (!state?.mobile) return;
+      if (!state.submitting) closeModal();
+      if (document.getElementById("modal") === modal) {
+        event.stopImmediatePropagation();
+        history.pushState(state.historyState, "", state.url);
+      }
+    },
+    true,
+  );
+window.addEventListener("beforeunload", (event) => {
+  const form = document.querySelector("#modal form"),
+    state = form && mobileScheduleFormStates.get(form);
+  if (state?.mobile && !state.submitting && scheduleFormSignature(form) !== state.initial) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+function calendarResponsiveArtistLabel(artist) {
+  return sameArtistId(artist.id, "duo") ? "#AUAUSAVE" : artist.name;
+}
+function responsiveAdminCalendarWorkspace() {
+  const mobile = window.matchMedia("(max-width: 767px)").matches;
+  const [year, monthNumber] = adminMonth.split("-").map(Number);
+  const dateKey = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const todayKey = dateKey(new Date());
+  if (!adminSelectedDate.startsWith(adminMonth))
+    adminSelectedDate = todayKey.startsWith(adminMonth) ? todayKey : `${adminMonth}-01`;
+  const monthStart = new Date(year, monthNumber - 1, 1);
+  const gridStart = new Date(year, monthNumber - 1, 1 - ((monthStart.getDay() + 6) % 7));
+  const visible = orderedEvents().filter(
+    (event) => itemMatchesArtist(event, adminEventFilter) && matchesAdminType(event),
+  );
+  const monthEvents = visible.filter((event) => event.date.startsWith(adminMonth));
+  const selectedEvents = visible.filter((event) => event.date === adminSelectedDate);
+  const upcoming = visible
+    .filter((event) => event.date > adminSelectedDate)
+    .slice(0, mobile ? 4 : 3);
+  const artists = sortedArtists();
+  const monthLabel = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric" }).format(
+    monthStart,
+  );
+  const selectedObj = new Date(`${adminSelectedDate}T00:00:00`);
+  const selectedDay = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "long" }).format(
+    selectedObj,
+  );
+  const selectedWeekday = new Intl.DateTimeFormat("th-TH", { weekday: "long" }).format(selectedObj);
+  const typeSelect = `<select class="calendar-type-select" onchange="adminTypeFilter=this.value;admin()" aria-label="กรองประเภทงาน"><option value="all">ทุกประเภท</option>${db.masterData.types.map((type) => `<option value="${escapePageText(type.id)}"${adminTypeFilter === type.id ? " selected" : ""}>${escapePageText(type.label)}</option>`).join("")}</select>`;
+  const filters = `<button type="button" class="${adminEventFilter === "all" ? "active" : ""}" aria-pressed="${adminEventFilter === "all"}" onclick="adminEventFilter='all';admin()">ทั้งหมด</button>${artists.map((artist, index) => `<button type="button" class="artist-filter${sameArtistId(adminEventFilter, artist.id) ? " active" : ""}" aria-pressed="${sameArtistId(adminEventFilter, artist.id)}" style="--artist-color:${calendarResponsiveArtistColor(artist.id, index)}" onclick="adminEventFilter='${escapePageText(artist.id)}';admin()"><i aria-hidden="true"></i>${escapePageText(calendarResponsiveArtistLabel(artist))}</button>`).join("")}`;
+  const cells = Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(gridStart);
+    date.setDate(gridStart.getDate() + index);
+    const key = dateKey(date),
+      items = visible.filter((event) => event.date === key);
+    const label = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "long" }).format(date);
+    const visibleLimit = mobile ? 3 : 2;
+    const events = items
+      .slice(0, visibleLimit)
+      .map((event) => {
+        const color = calendarResponsiveArtistColor(eventPrimaryArtistId(event));
+        return mobile
+          ? `<i class="planner-event-dot" style="--event-color:${color}" aria-hidden="true"></i>`
+          : `<span class="planner-event" title="${escapePageText(event.title)}" style="--event-color:${color}"><b>${escapePageText(eventStatusLabel(event) ? `${eventStatusLabel(event)}: ${event.title}` : event.title)}</b></span>`;
+      })
+      .join("");
+    return `<button type="button" class="admin-planner-day${date.getMonth() !== monthNumber - 1 ? " outside" : ""}${key === todayKey ? " today" : ""}${key === adminSelectedDate ? " selected" : ""}" data-calendar-date="${key}" aria-label="${escapePageText(label)}, ${items.length} งาน" aria-pressed="${key === adminSelectedDate}" onclick="selectResponsiveCalendarDate('${key}')"><span class="planner-date">${date.getDate()}</span><span class="planner-events">${events}${items.length > visibleLimit ? `<small>+${items.length - visibleLimit}</small>` : ""}</span></button>`;
+  }).join("");
+  const eventCards = selectedEvents
+    .map(
+      (event) =>
+        `<article class="planner-detail-card" style="--event-color:${calendarResponsiveArtistColor(eventPrimaryArtistId(event))}"><div class="planner-event-meta"><span><i aria-hidden="true"></i>${escapePageText(eventBadge(event))}</span><small>· ${escapePageText(event.type || "EVENT")}</small></div>${eventStatusBadge(event)}<h3>${escapePageText(event.title)}</h3><p>${escapePageText(event.place || "")}</p><div class="planner-card-actions"><button type="button" onclick="openForm('events','${escapePageText(event.id)}')" aria-label="แก้ไข ${escapePageText(event.title)}" title="แก้ไข">${adminCalendarIcon("edit")}</button><button type="button" class="planner-delete-event" onclick="removeItem('events','${escapePageText(event.id)}')" aria-label="ลบ ${escapePageText(event.title)}" title="ลบ">${adminCalendarIcon("trash")}</button></div></article>`,
+    )
+    .join("");
+  const nextRows = upcoming
+    .map(
+      (event) =>
+        `<a class="planner-upcoming" href="/admin/?tab=events" onclick="if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openAdminEventDetail('${escapePageText(event.id)}');}" aria-label="${escapePageText(`${event.title}, ${fmtDate(event.date)}`)}"><time datetime="${escapePageText(event.date)}"><b>${day(event.date)}</b><span>${month(event.date)}</span></time><i style="--event-color:${calendarResponsiveArtistColor(eventPrimaryArtistId(event))}" aria-hidden="true"></i><span><strong>${escapePageText(event.title)}</strong><small>${escapePageText(event.place || "")}</small></span>${adminCalendarIcon("right")}</a>`,
+    )
+    .join("");
+  const previous = `<button type="button" onclick="changeAdminMonth(-1)" aria-label="เดือนก่อนหน้า">${adminCalendarIcon("left")}</button>`;
+  const next = `<button type="button" onclick="changeAdminMonth(1)" aria-label="เดือนถัดไป">${adminCalendarIcon("right")}</button>`;
+  const today = `<button type="button" class="planner-today" onclick="goToAdminCalendarToday()">วันนี้</button>`;
+  const monthPicker = `<button type="button" class="calendar-responsive-month" onclick="openResponsiveCalendarMonth()" aria-haspopup="dialog" aria-label="เลือกเดือนและปี ${escapePageText(monthLabel)}">${escapePageText(monthLabel)}${mobile ? adminSidebarIcon("ChevronDown") : ""}</button>`;
+  return `<div class="admin"><div class="admin-shell">${adminSidebarMarkup()}<main class="admin-main admin-calendar-main calendar-responsive"><header class="calendar-management-head"><div><h1>${mobile ? "CALENDAR" : "CALENDAR MANAGEMENT"}</h1><p>${mobile ? "วางแผนและจัดการตารางงานทั้งหมด" : "วางแผนและจัดการตารางงานทั้งหมดในที่เดียว"}</p></div><div class="calendar-head-actions"><button type="button" class="btn outline calendar-excel" onclick="openBulkEventForm()" aria-label="วางตารางงานจาก Excel" title="วางตารางงานจาก Excel">${adminCalendarIcon("sheet")}${mobile ? "<span>Excel</span>" : ""}</button>${mobile ? "" : `<button type="button" class="btn calendar-add" onclick="openAdminEventForDate('${adminSelectedDate}')">${adminCalendarIcon("plus")} เพิ่มงานใหม่</button>`}</div></header><section class="calendar-planner-shell"><div class="calendar-planner-main"><div class="planner-toolbar">${mobile ? `${previous}${monthPicker}${next}${today}` : `<div class="planner-navigation">${previous}${next}${today}</div>${monthPicker}${typeSelect}`}</div><div class="planner-filters calendar-responsive-filters">${filters}${mobile ? typeSelect : `<span>${monthEvents.length} งานในเดือนนี้</span>`}</div>${mobile ? `<div class="calendar-touch-hint"><span>แตะวันที่เพื่อดูงาน</span><span>${monthEvents.length} งานในเดือนนี้</span></div>` : ""}<div class="admin-planner-grid"><div class="planner-weekdays">${(mobile ? ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."] : ["จันทร์", "อังคาร", "พุธ", "พฤหัส", "ศุกร์", "เสาร์", "อาทิตย์"]).map((name) => `<span>${name}</span>`).join("")}</div><div class="planner-days">${cells}</div></div>${mobile ? `<div class="calendar-artist-legend">${artists.map((artist) => `<span><i style="--artist-color:${calendarResponsiveArtistColor(artist.id)}" aria-hidden="true"></i>${escapePageText(calendarResponsiveArtistLabel(artist))}</span>`).join("")}</div>` : ""}</div><aside class="calendar-day-rail"><section class="calendar-selected-panel"><header><div><h2>${escapePageText(selectedDay)} <small>· ${escapePageText(selectedWeekday)}</small></h2></div>${mobile ? `<span>${selectedEvents.length} งาน</span>` : `<button type="button" onclick="openAdminEventForDate('${adminSelectedDate}')" aria-label="เพิ่มงานในวันนี้">${adminCalendarIcon("plus")}</button>`}</header>${eventCards || `<div class="planner-empty">ยังไม่มีงานในวันนี้<br><button type="button" onclick="openAdminEventForDate('${adminSelectedDate}')">+ เพิ่มงาน</button></div>`}</section><section class="calendar-upcoming-panel"><h2>งานถัดไป</h2>${nextRows || '<div class="planner-empty compact">ยังไม่มีงานถัดไป</div>'}</section></aside></section>${mobile ? `<button type="button" class="calendar-fab" onclick="openAdminEventForDate('${adminSelectedDate}')">${adminCalendarIcon("plus")} เพิ่มงานใหม่</button>` : ""}</main></div></div>`;
+}
+function selectResponsiveCalendarDate(date) {
+  if (!date.startsWith(adminMonth)) adminMonth = date.slice(0, 7);
+  selectAdminCalendarDate(date);
+  requestAnimationFrame(() =>
+    app.querySelector(`[data-calendar-date="${date}"]`)?.focus({ preventScroll: true }),
+  );
+}
+function openResponsiveCalendarMonth() {
+  if (document.getElementById("calendar-month-sheet")) return;
+  const dialog = document.createElement("dialog");
+  dialog.id = "calendar-month-sheet";
+  dialog.className = "admin-range-sheet";
+  dialog.setAttribute("aria-labelledby", "calendar-month-title");
+  dialog.innerHTML = `<form method="dialog"><div class="admin-range-sheet-heading"><h2 id="calendar-month-title">เลือกเดือนและปี</h2><button type="button" onclick="this.closest('dialog').close()" aria-label="ปิด">${adminSidebarIcon("X")}</button></div><label>เดือนและปี<input type="month" name="month" value="${adminMonth}" required aria-label="เลือกเดือนและปี"></label><div class="admin-range-sheet-actions"><button type="submit">เลือกเดือนนี้</button></div></form>`;
+  dialog.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const value = dialog.querySelector("input").value;
+    if (value) {
+      setAdminCalendarMonth(value);
+      dialog.close();
+    }
+  });
+  dialog.addEventListener(
+    "close",
+    () => {
+      dialog.remove();
+      document.documentElement.classList.remove("calendar-month-sheet-open");
+      document.body.classList.remove("calendar-month-sheet-open");
+      requestAnimationFrame(() => app.querySelector(".calendar-responsive-month")?.focus());
+    },
+    { once: true },
+  );
+  dialog.addEventListener("click", (event) => {
+    const rect = dialog.getBoundingClientRect();
+    if (
+      event.target === dialog &&
+      (event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom)
+    )
+      dialog.close();
+  });
+  document.body.append(dialog);
+  document.documentElement.classList.add("calendar-month-sheet-open");
+  document.body.classList.add("calendar-month-sheet-open");
+  dialog.showModal();
+}
 function adminCalendarWorkspace() {
   if (!Array.isArray(db.events)) db.events = [];
   if (!Array.isArray(db.artists)) db.artists = [];
   db.masterData ||= { types: [], series: [] };
   db.masterData.types ||= [];
+  if (window.matchMedia("(max-width: 1279px)").matches) return responsiveAdminCalendarWorkspace();
   const [year, monthNumber] = adminMonth.split("-").map(Number);
   const today = new Date(),
     todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -10706,6 +11581,16 @@ openForm = function (type, id) {
         "beforeend",
         eventReferenceField(db.events.find((item) => item.id === id) || {}),
       );
+  if (type === "events") enhanceMobileScheduleForm(id || "");
+};
+const closeModalBeforeMobileSchedule = closeModal;
+closeModal = function () {
+  const form = document.querySelector("#modal form"), state = form && mobileScheduleFormStates.get(form);
+  if (state?.mobile) {
+    if (!state.rebuilding && state.submitting === false && scheduleFormSignature(form) !== state.initial && !confirm("ต้องการทิ้งข้อมูลที่ยังไม่ได้บันทึกหรือไม่?")) return;
+    cleanupMobileScheduleForm(state);
+  }
+  return closeModalBeforeMobileSchedule();
 };
 const submitFormBeforeEventReference = submitForm;
 submitForm = async function (event, type, id) {

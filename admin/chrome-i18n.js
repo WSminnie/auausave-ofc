@@ -1,0 +1,32 @@
+// Shared presentation strings for admin navigation and account/status chrome only.
+globalThis.AdminChromeText = Object.freeze({
+  brand: "AUAUSAVE HOUSE",
+  console: "Admin Console",
+  badge: "ADMIN",
+  administrator: "Administrator",
+  supabase: "Supabase",
+  groups: Object.freeze({
+    overview: "Overview",
+    schedule: "Schedule & Events",
+    people: "People & Works",
+    website: "Website & System",
+  }),
+  viewWebsite: "View website",
+  viewSite: "View site",
+  logOut: "Log out",
+  openMenu: "Open menu",
+  closeMenu: "Close menu",
+  collapseMenu: "Collapse menu",
+  expandMenu: "Expand menu",
+  adminMenu: "Admin menu",
+  status: Object.freeze({
+    connecting: "Connecting to Supabase...",
+    connected: "Connected to Supabase",
+    saving: "Saving to Supabase...",
+    saved: "Saved to Supabase",
+    organizing: "Organizing website data...",
+    uploading: "Browser storage is full. Uploading files to Supabase...",
+    saveFailed: "Unable to save to Supabase",
+    connectionFailed: "Unable to connect to Supabase",
+  }),
+});

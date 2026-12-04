@@ -17,6 +17,7 @@
             orientation: "landscape",
             ratio: 4,
             shape: "video",
+            outputWidth: 1600,
             label: "Banner · 1600 × 400 PX (4:1)",
           }
         : {

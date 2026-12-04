@@ -81,11 +81,11 @@ test('series selector is hidden for one story and marks the selected story', () 
   assert.match(html, /First &lt;story&gt;/);
   assert.match(html, /href="#series\/second" aria-current="page"/);
 });
-test('publication controls are outside forms and default requires publication', () => {
+test('publication switch is separate from row options and editor fields', () => {
   const { SeriesFeature: S } = setup(['series/components/shared.js','series/admin/publication.js']);
   const html = S.publication.controls({id:'a',title_en:'Story',visible:false},0,'series',null);
   assert.match(html, /role="switch" aria-checked="false"/);
-  assert.match(html, /data-default="0" disabled/);
+  assert.doesNotMatch(html, /data-default|Set as Default/);
   const commonSource = fs.readFileSync(path.join(root,'series/admin/form-fields.js'),'utf8');
   assert.ok(!commonSource.includes('name="visible"'));
 });
@@ -197,7 +197,12 @@ test('Series menu defaults visible, can hide, and sits directly after Schedule i
   ctx.db = { siteSettings: {} };
   ctx.adminTab = 'series';
   vm.runInContext(source.slice(sourceIndex(source, 'function nav('), sourceIndex(source, 'function closePublicMenu(')), ctx);
-  vm.runInContext(source.slice(sourceIndex(source, 'const ADMIN_MENU_ITEMS ='), sourceIndex(source, 'function admin()')), ctx);
+  // Evaluate the sidebar's pure markup without installing browser event handlers.
+  ctx.adminSidebarCollapsed = false;
+  ctx.dashboardCurrentRangeItems = () => [];
+  vm.runInContext(fs.readFileSync(path.join(root, 'admin/chrome-i18n.js'), 'utf8'), ctx);
+  vm.runInContext(source.slice(sourceIndex(source, 'const ADMIN_SIDEBAR_ICONS ='), sourceIndex(source, 'const ADMIN_SIDEBAR_STORAGE_KEY =')), ctx);
+  vm.runInContext(source.slice(sourceIndex(source, 'function adminSidebarIcon('), sourceIndex(source, 'function syncAdminSidebarLayout(')), ctx);
   assert.ok(ctx.nav().includes('href="#series"'));
   ctx.db.siteSettings.seriesMenuVisible = false;
   assert.ok(!ctx.nav().includes('href="#series"'));
