@@ -32,8 +32,15 @@ test('Admin web app launches the shared app directly with its own installation m
   const launch = new URL(manifest.start_url, 'https://auausaveth.com');
   assert.equal(routes.resolve(launch), 'admin');
   assert.equal(launch.pathname, '/admin/');
+  assert.equal(manifest.scope, '/admin/');
+  assert.equal(routes.canonicalHref(launch.href), launch.href);
+  assert.equal(routes.canonicalHref('https://auausaveth.com/admin'), launch.href);
+  assert.equal(routes.canonicalHref('https://auausaveth.com/admin/index.html'), launch.href);
   const html = fs.readFileSync('admin/index.html', 'utf8');
   assert.match(html, /rel="manifest" href="\/admin\.webmanifest"/);
+  assert.match(html, /rel="canonical" href="https:\/\/auausaveth\.com\/admin\/"/);
+  assert.match(html, /property="og:url" content="https:\/\/auausaveth\.com\/admin\/"/);
+  assert.match(html, /name="apple-mobile-web-app-title" content="AS Admin"/);
   assert.match(html, /rel="apple-touch-icon" href="\/assets\/pwa\/admin-apple-touch-icon\.png"/);
   assert.doesNotMatch(html, /location\.replace\(/);
   const scripts = page => page.match(/<script\s+src="[^"]+"[^>]*>/g);

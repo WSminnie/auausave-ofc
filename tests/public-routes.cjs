@@ -19,7 +19,7 @@ test('all existing navigation and detail routes resolve from clean paths',()=>{
 });
 test('legacy hashes become clean paths while retaining query parameters',()=>{
   for(const [hash,path] of [
-    ['#home','/'],['#projects','/projects'],['#presenters','/presenters'],['#awards','/awards'],['#artists','/artists'],['#series/fanboy','/series/fanboy'],['#project/final-episode','/project/final-episode'],['#admin','/admin'],
+    ['#home','/'],['#projects','/projects'],['#presenters','/presenters'],['#awards','/awards'],['#artists','/artists'],['#series/fanboy','/series/fanboy'],['#project/final-episode','/project/final-episode'],['#admin','/admin/'],
     ['#/AUAUSAVE','/auausave'],['#/AUAU','/auautnp'],['#artist/AT03','/savewrg'],['#/SAVE/awards','/savewrg/awards'],['#/MhiiPraew','/mhiipraew'],
   ])assert.equal(api.canonicalHref('https://auausaveth.com/?utm_source=test'+hash),'https://auausaveth.com'+path+'?utm_source=test',hash);
 });

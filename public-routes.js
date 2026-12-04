@@ -1,5 +1,5 @@
 (function (root) {
-  const pages = new Set(["artists", "schedule", "series", "presenters", "awards", "projects", "admin"]);
+  const pages = new Set(["artists", "schedule", "series", "presenters", "awards", "projects"]);
   const tabs = new Set(["profile", "schedule", "journey", "awards"]);
   const artists = [
     { route: "/AUAUSAVE", slug: "auausave", aliases: ["auausave", "at01", "duo"] },
@@ -18,10 +18,13 @@
     const parts = decoded.replace(/^\/+|\/+$/g, "").split("/");
     if (parts.some((part) => part === "." || part === "..")) return null;
     const first = parts[0].toLowerCase();
+    if (
+      (parts.length === 1 && (first === "admin" || first === "admin.html")) ||
+      (parts.length === 2 && first === "admin" && parts[1].toLowerCase() === "index.html")
+    ) return { route: "admin", path: "/admin/" };
     if (!fromHash && first === 'series' && parts.length === 2 && parts[1].toLowerCase() === 'index.html') return {route:'series',path:'/series'};
     if (parts.length === 1) {
       if (["", "home", "index.html"].includes(first)) return { route: "home", path: "/" };
-      if (first === "admin.html") return { route: "admin", path: "/admin" };
       if (pages.has(first)) return { route: first, path: "/" + first };
     }
     const legacyArtist = first === "artist" && parts.length === 2;

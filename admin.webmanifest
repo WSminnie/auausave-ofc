@@ -4,7 +4,7 @@
   "short_name": "AS Admin",
   "lang": "th",
   "start_url": "/admin/",
-  "scope": "/",
+  "scope": "/admin/",
   "display": "standalone",
   "background_color": "#fbf6ef",
   "theme_color": "#fbf6ef",
