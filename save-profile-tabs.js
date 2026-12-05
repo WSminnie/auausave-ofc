@@ -18,7 +18,11 @@
       .toLowerCase()
       .split("/");
     if (parts[0] === "artist") parts.shift();
-    const artist = Object.keys(soloRoutes).find((id) => soloRoutes[id].aliases.includes(parts[0]));
+    let artist = Object.keys(soloRoutes).find((id) => soloRoutes[id].aliases.includes(parts[0]));
+    if (!artist && typeof db !== 'undefined' && Array.isArray(db.artists)) {
+      const candidate = db.artists.find(item => [item.id,typeof artistPublicSlug === 'function' ? artistPublicSlug(item.id) : item.name].some(value => String(value || '').toLowerCase() === parts[0]));
+      if (candidate && String(candidate.id).toUpperCase() !== 'AT01') artist = candidate.id;
+    }
     if (!artist || parts.length > 2 || !tabs.includes(parts[1] || "profile")) return null;
     return { artist, tab: parts[1] || "profile" };
   }
@@ -29,7 +33,7 @@
     return resolveRoute(location)?.artist || null;
   }
   function path(tab, artistId = "AT03") {
-    const slug = soloRoutes[artistId]?.slug || String(artistId).toLowerCase();
+    const slug = soloRoutes[artistId]?.slug || 'artist/' + encodeURIComponent(artistId);
     return "/" + slug + (tabs.includes(tab) && tab !== "profile" ? "/" + tab : "");
   }
   function socialMeta(platform) {
@@ -54,7 +58,7 @@
         }
       : { label: String(platform || "Other"), group: "other", icon: null };
   }
-  function availableTabs(builder = [], visibility = {}) {
+  function availableTabs(builder = [], visibility = {}, hasProfile = true) {
     const settings = new Map(builder.map((section) => [section.id, section.visible !== false]));
     const keys = {
       schedule: ["events", "events"],
@@ -63,8 +67,8 @@
     };
     return tabs.filter(
       (tab) =>
-        tab === "profile" ||
-        (settings.get(keys[tab][0]) !== false && visibility[keys[tab][1]] !== false),
+        (tab === "profile" ? hasProfile && settings.get('personal') !== false :
+        (settings.get(keys[tab][0]) !== false && visibility[keys[tab][1]] !== false)),
     );
   }
   const api = { resolve, resolveArtist, path, socialMeta, availableTabs, activate };
@@ -75,12 +79,12 @@
   function enhanceSocials(head) {
     const grid = head.querySelector(".artist-social-grid");
     if (!grid) return;
-    const groups = new Map();
+    const groups = [];
     [...grid.querySelectorAll(".artist-social-button")].forEach((link) => {
       const meta = socialMeta(link.querySelector(".artist-social-platform-label")?.textContent);
       const username = link.querySelector(".artist-social-copy small")?.textContent.trim() || "";
-      if (!groups.has(meta.group)) groups.set(meta.group, []);
-      groups.get(meta.group).push(link);
+      if (groups.at(-1)?.key !== meta.group) groups.push({ key: meta.group, links: [] });
+      groups.at(-1).links.push(link);
       link.classList.remove("artist-social-button");
       link.classList.add("save-social-link");
       link.dataset.platform = meta.label;
@@ -102,20 +106,16 @@
     });
     grid.classList.add("save-social-groups");
     grid.replaceChildren();
-    for (const [key, title] of [
-      ["global", "ไทย / Global"],
-      ["china", "จีน / China"],
-      ["other", "Other"],
-    ]) {
-      if (!groups.has(key)) continue;
+    const groupLabels = { global: "ไทย / Global", china: "จีน / China", other: "Other" };
+    for (const { key, links: ordered } of groups) {
       const group = document.createElement("div");
       group.className = "save-social-group";
       group.dataset.socialGroup = key;
       group.setAttribute("role", "group");
-      group.setAttribute("aria-label", title);
+      group.setAttribute("aria-label", groupLabels[key]);
       const links = document.createElement("div");
       links.className = "save-social-links";
-      links.append(...groups.get(key));
+      links.append(...ordered);
       group.appendChild(links);
       grid.appendChild(group);
     }
@@ -145,14 +145,17 @@
     const main = document.querySelector("main");
     const head = main?.querySelector(".profile-head");
     if (!head || main.querySelector(".save-profile-tabs")) return;
-    const available = availableTabs(
-      artistBuilderSections(artistId),
+    const builder = artistBuilderSections(artistId);
+    let available = availableTabs(
+      builder,
       db.siteSettings.artistArchive?.[artistId]?.visibility,
+      Boolean(main.querySelector('.personal-profile-section')),
     );
+    if (root.ArtistLayout) available = root.ArtistLayout.orderTabs(available, builder);
     if (!available.includes(tab)) {
-      tab = "profile";
+      tab = available[0] || null;
       const url = new URL(location.href);
-      url.pathname = path(tab, artistId);
+      url.pathname = path(tab || 'profile', artistId);
       url.hash = "";
       history.replaceState(null, "", url);
     }
@@ -196,7 +199,10 @@
             : section.querySelector(".award-grid")
               ? "awards"
               : "profile";
-      panels[key].appendChild(section);
+      if (key === "profile" && !available.includes("profile") &&
+          (section.matches(".artist-custom-section,.artist-custom-row"))) {
+        main.appendChild(section);
+      } else panels[key].appendChild(section);
     });
     tabs.forEach((key) => {
       const visible = [...panels[key].children].some(
@@ -235,7 +241,19 @@
   profile = function (id) {
     renderProfile(id);
     id = canonicalArtistId(id);
-    if (id !== "AT01" && artistById(id)) mount(resolve(location) || "profile", id);
+    const artist = artistById(id);
+    if (!artist) return;
+    if (id !== "AT01") mount(resolve(location) || "profile", id);
+    const main = document.querySelector("main");
+    if (id === "AT01") {
+      const heading = main?.querySelector(".couple-profile h1");
+      if (heading) {
+        heading.insertAdjacentHTML("afterend", renderArtistOfficialSocials(artist));
+        enhanceSocials(heading.parentElement);
+      }
+    }
+    const builder = artistBuilderSections(id);
+    root.ArtistLayout?.applyPublic(main, builder);
   };
   // Static hosting entry pages pass a tab through the root document. All assets
   // have root-relative resolution before restoring the shareable clean URL.
@@ -250,5 +268,5 @@
     entry.hash = "";
     history.replaceState(null, "", entry);
   }
-  if (resolve(location)) router();
+  if (resolve(location) || root.PublicRoutes?.resolve(location) === "/AUAUSAVE") router();
 })(typeof window === "undefined" ? globalThis : window);

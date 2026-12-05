@@ -1,5 +1,5 @@
 (function (root) {
-  const pages = new Set(["artists", "schedule", "series", "presenters", "awards", "projects"]);
+  const pages = new Set(["schedule", "series", "presenters", "awards", "projects"]);
   const tabs = new Set(["profile", "schedule", "journey", "awards"]);
   const artists = [
     { route: "/AUAUSAVE", slug: "auausave", aliases: ["auausave", "at01", "duo"] },
@@ -18,6 +18,7 @@
     const parts = decoded.replace(/^\/+|\/+$/g, "").split("/");
     if (parts.some((part) => part === "." || part === "..")) return null;
     const first = parts[0].toLowerCase();
+    if (first === 'artists' && (parts.length === 1 || (parts.length === 2 && parts[1].toLowerCase() === 'index.html'))) return { route: 'home', path: '/' };
     if (
       (parts.length === 1 && (first === "admin" || first === "admin.html")) ||
       (parts.length === 2 && first === "admin" && parts[1].toLowerCase() === "index.html")
@@ -27,14 +28,14 @@
       if (["", "home", "index.html"].includes(first)) return { route: "home", path: "/" };
       if (pages.has(first)) return { route: first, path: "/" + first };
     }
-    const legacyArtist = first === "artist" && parts.length === 2;
+    const legacyArtist = first === "artist" && (parts.length === 2 || (parts.length === 3 && tabs.has(parts[2].toLowerCase())));
     const alias = (legacyArtist ? parts[1] : parts[0]).toLowerCase();
     const artist = artists.find((entry) => entry.aliases.includes(alias));
     if (artist && (legacyArtist || parts.length === 1 || (artist.solo && parts.length === 2 && tabs.has(parts[1].toLowerCase())))) {
-      const tab = legacyArtist ? "profile" : (parts[1] || "profile").toLowerCase();
+      const tab = (legacyArtist ? parts[2] || "profile" : parts[1] || "profile").toLowerCase();
       return { route: artist.route, path: "/" + artist.slug + (tab === "profile" ? "" : "/" + tab) };
     }
-    if (legacyArtist && parts[1]) return { route: "artist/" + parts[1], path: "/artist/" + encodeURIComponent(parts[1]) };
+    if (legacyArtist && parts[1]) return { route: "artist/" + parts[1], path: "/artist/" + encodeURIComponent(parts[1]) + (parts[2] && parts[2].toLowerCase() !== 'profile' ? '/' + parts[2].toLowerCase() : '') };
     if (parts.length === 2 && ["project", "series"].includes(first) && parts[1]) {
       return { route: first + "/" + parts[1], path: "/" + first + "/" + encodeURIComponent(parts[1]) };
     }
@@ -61,6 +62,7 @@
     return url.href;
   }
   function syncLocation() {
+    if (/^#\/?artists\/?$/i.test(root.location.hash)) root.homeArtistAnchorRequested = true;
     const href = canonicalHref(root.location.href);
     if (href !== root.location.href) root.history.replaceState(null, "", href);
   }
@@ -93,8 +95,9 @@
     if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
     const target = localRoute(link);
     if (!target) return;
+    root.homeArtistAnchorRequested = /^#\/?artists\/?$/i.test(new URL(link.href, root.location.href).hash);
     event.preventDefault();
-    if (target.href === root.location.href) return;
+    if (target.href === root.location.href && !root.homeArtistAnchorRequested) return;
     root.history.pushState(null, "", target.href);
     root.dispatchEvent(new root.Event("publicroutechange"));
   });

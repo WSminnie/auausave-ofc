@@ -55,6 +55,10 @@ function artistPublicSlug(id) {
   id = canonicalArtistId(id);
   return ARTIST_PUBLIC_SLUGS[id] || artistById(id)?.name?.replace(/[^a-z0-9_-]/gi, "") || id;
 }
+function artistProfileHref(id) {
+  const pathname = "/" + artistPublicSlug(id);
+  return window.PublicRoutes?.resolve({ pathname, hash: "" }) ? pathname : "/artist/" + encodeURIComponent(id);
+}
 function artistIdFromPublicRoute(value) {
   const key = decodeURIComponent(String(value || ""))
     .replace(/^\/+|\/+$/g, "")
@@ -800,7 +804,7 @@ function artistCards() {
   return `<div class="artists homepage-artist-grid">${cards
     .map((artist) => {
       const settings = db.siteSettings.homeArtistCards[artist.id] || {};
-      return `<article class="artist-card" onclick="location.hash='/${artistPublicSlug(artist.id)}'"><div class="portrait" style="background:${artist.color}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="${escapePageText(artist.name)}">` : `<span>${escapePageText(artist.initial)}</span>`}<small class="tag">${escapePageText(settings.badge || "")}</small></div><div class="artist-meta"><h3>${escapePageText(artist.name)}</h3></div></article>`;
+      return `<article class="artist-card" onclick="location.hash='artist/${artist.id}'"><div class="portrait" style="background:${artist.color}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="${escapePageText(artist.name)}">` : `<span>${escapePageText(artist.initial)}</span>`}<small class="tag">${escapePageText(settings.badge || "")}</small></div><div class="artist-meta"><h3>${escapePageText(artist.name)}</h3></div></article>`;
     })
     .join("")}</div>`;
 }
@@ -829,7 +833,7 @@ function videos(items = db.videos) {
 function home() {
   app.innerHTML =
     nav() +
-    `<main><section class="hero"><div class="container hero-grid"><div><span class="eyebrow">AuauSave fanbase · บ้านของอู่อู๋เซฟ</span><h1>OUR HOUSE.<br>OUR STORY.</h1><p>บ้านแฟนคลับของอู่อู๋เซฟ พื้นที่เก็บทุกโมเมนต์ของ <b>#AuauSave</b> พร้อมติดตามผลงานเดี่ยว ตารางงาน และความสำเร็จของอู่อู๋และเซฟ</p><a class="scroll" href="#artists"><span>↓</span> CHOOSE YOUR PATH</a></div><div class="hero-art"><div class="orbit"></div></div></div></section><section class="section path-section"><div class="container"><div class="section-head"><div><span class="eyebrow">Two paths · One house</span><h2>เลือกพาสที่อยากติดตาม</h2></div><p>ทุกเรื่องราวถูกจัดไว้อย่างชัดเจน ทั้งโมเมนต์คู่และเส้นทางเดี่ยวของทั้งสองคน</p></div><div class="path-grid"><a href="#/AUAUSAVE" class="path-card couple"><span>01 · COUPLE PATH</span><h3>อู่อู๋เซฟ</h3><p>#AuauSave · งานคู่ · รางวัลคู่ · โมเมนต์ของเรา</p><b>เข้าสู่พาสคู่ </b></a><div class="path-card solo"><span>02 · SOLO PATH</span><h3>เส้นทางเดี่ยว</h3><p>แยกติดตามงานและรางวัลเดี่ยวของแต่ละคน</p><div class="solo-links"><a href="#/AUAU">AUAU </a><a href="#/SAVE">SAVE </a></div></div></div></div></section><section class="section" id="featured"><div class="container"><div class="section-head"><div><span class="eyebrow">AuauSave house</span><h2>คู่และเดี่ยวในบ้านเดียวกัน</h2></div><a class="btn outline" href="#artists">View all </a></div>${artistCards()}</div></section><section class="section"><div class="container schedule-wrap"><div class="section-head"><div><span class="eyebrow" style="color:var(--yellow)">Upcoming</span><h2>ตารางงานเร็วๆ นี้</h2></div><a class="btn light" href="/schedule">ดูตารางทั้งหมด</a></div>${scheduleRows(db.events.slice(0, 3))}</div></section><section class="section"><div class="container"><div class="section-head"><div><span class="eyebrow">Watch & remember</span><h2>AuauSave on YouTube</h2></div><a class="btn outline" href="#videos">ดูวิดีโอทั้งหมด </a></div>${videos(db.videos.slice(0, 3))}</div></section></main>` +
+    `<main><section class="hero"><div class="container hero-grid"><div><span class="eyebrow">AuauSave fanbase · บ้านของอู่อู๋เซฟ</span><h1>OUR HOUSE.<br>OUR STORY.</h1><p>บ้านแฟนคลับของอู่อู๋เซฟ พื้นที่เก็บทุกโมเมนต์ของ <b>#AuauSave</b> พร้อมติดตามผลงานเดี่ยว ตารางงาน และความสำเร็จของอู่อู๋และเซฟ</p><a class="scroll" href="/"><span>↓</span> CHOOSE YOUR PATH</a></div><div class="hero-art"><div class="orbit"></div></div></div></section><section class="section path-section"><div class="container"><div class="section-head"><div><span class="eyebrow">Two paths · One house</span><h2>เลือกพาสที่อยากติดตาม</h2></div><p>ทุกเรื่องราวถูกจัดไว้อย่างชัดเจน ทั้งโมเมนต์คู่และเส้นทางเดี่ยวของทั้งสองคน</p></div><div class="path-grid"><a href="#/AUAUSAVE" class="path-card couple"><span>01 · COUPLE PATH</span><h3>อู่อู๋เซฟ</h3><p>#AuauSave · งานคู่ · รางวัลคู่ · โมเมนต์ของเรา</p><b>เข้าสู่พาสคู่ </b></a><div class="path-card solo"><span>02 · SOLO PATH</span><h3>เส้นทางเดี่ยว</h3><p>แยกติดตามงานและรางวัลเดี่ยวของแต่ละคน</p><div class="solo-links"><a href="#/AUAU">AUAU </a><a href="#/SAVE">SAVE </a></div></div></div></div></section><section class="section" id="featured"><div class="container"><div class="section-head"><div><span class="eyebrow">AuauSave house</span><h2>คู่และเดี่ยวในบ้านเดียวกัน</h2></div><a class="btn outline" href="/">View all </a></div>${artistCards()}</div></section><section class="section"><div class="container schedule-wrap"><div class="section-head"><div><span class="eyebrow" style="color:var(--yellow)">Upcoming</span><h2>ตารางงานเร็วๆ นี้</h2></div><a class="btn light" href="/schedule">ดูตารางทั้งหมด</a></div>${scheduleRows(db.events.slice(0, 3))}</div></section><section class="section"><div class="container"><div class="section-head"><div><span class="eyebrow">Watch & remember</span><h2>AuauSave on YouTube</h2></div><a class="btn outline" href="#videos">ดูวิดีโอทั้งหมด </a></div>${videos(db.videos.slice(0, 3))}</div></section></main>` +
     footer();
 }
 function listing(type) {
@@ -1686,7 +1690,6 @@ const configs = {
       ["birth", "วันเกิด", "date", false],
       ["initial", "อักษรย่อ"],
       ["color", "พื้นหลัง (CSS)"],
-      ["bio", "ประวัติ", "textarea"],
     ],
   },
   events: {
@@ -1741,7 +1744,6 @@ const configs = {
   },
 };
 let adminTab = "dashboard";
-let homeBuilderTab = "preview";
 let youtubeAdminTab = "content";
 let previousAdminTab = "dashboard";
 const yearlyAdminTabs = { presenters: "content", awards: "content" };
@@ -3050,36 +3052,6 @@ function pageContentAdmin() {
     <div class="home-builder-row home-builder-row--content">${homeBannerAdminPanel()}${renderHomepageFrontScopeEditor()}</div>
   </main></div></div>`;
 }
-function renderHomeCardSettings() {
-  ensureLocalizationSettings();
-  return `<section class="panel home-card-settings"><div class="panel-head"><div><small>HOMEPAGE CARD CONTENT</small><h2>ข้อความในการ์ดหน้าแรก</h2><p class="master-note">แก้ไขข้อความบนการ์ดพาสและการ์ดตารางงาน</p></div></div><div class="home-card-setting-grid">${Object.entries(
-    db.siteSettings.homeCards,
-  )
-    .map(
-      ([id, card]) =>
-        `<article><div><small>${card.eyebrow}</small><h3>${card.label}</h3><p>${card.title}</p></div><button class="btn outline" onclick="openHomeCardEditor('${id}')">แก้ไขคำ</button></article>`,
-    )
-    .join("")}</div></section>`;
-}
-function openHomeCardEditor(id) {
-  const card = db.siteSettings.homeCards[id];
-  if (!card) return;
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    `<div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2>แก้ไข${card.label}</h2><button class="close" onclick="closeModal()">×</button></div><form onsubmit="saveHomeCard(event,'${id}')"><div class="form-grid"><div class="field full"><label>ข้อความด้านบน</label><input name="eyebrow" value="${escapePageText(card.eyebrow)}"></div><div class="field full"><label>หัวข้อการ์ด</label><input name="title" value="${escapePageText(card.title)}" required></div><div class="field full"><label>คำอธิบาย</label><textarea name="description">${escapePageText(card.description)}</textarea></div>${id === "couplePath" ? `<div class="field full"><label>ข้อความปุ่ม</label><input name="cta" value="${escapePageText(card.cta)}"></div>` : ""}</div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit">บันทึกข้อความ</button></div></form></div></div>`,
-  );
-}
-function saveHomeCard(event, id) {
-  event.preventDefault();
-  Object.assign(
-    db.siteSettings.homeCards[id],
-    Object.fromEntries(new FormData(event.currentTarget)),
-  );
-  save();
-  closeModal();
-  pageContentAdmin();
-  toast("บันทึกข้อความในการ์ดแล้ว");
-}
 function escapePageText(value = "") {
   return String(value)
     .replace(/&/g, "&amp;")
@@ -4135,7 +4107,7 @@ function router(event) {
   if (saveTab) {
     const artistId = window.SaveProfileTabs.resolveArtist(location);
     route = "/" + artistPublicSlug(artistId);
-    if (event?.type !== "popstate" || !window.SaveProfileTabs.activate(location)) renderPublicArtistProfile(artistPublicSlug(artistId));
+    if (event?.type !== "popstate" || !window.SaveProfileTabs.activate(location)) renderPublicArtistProfile(artistId);
   } else if (route === "series" || route.startsWith("series/")) SeriesFeature.pages.render(route);
   else if (route === "home") home();
   else if (["artists", "schedule", "presenters", "awards"].includes(route)) listing(route);
@@ -4149,6 +4121,16 @@ function router(event) {
   if (!(event?.type === 'hydrate' && /^series(?:\/|$)/.test(route) && app.querySelector('.series-detail-page'))) scrollPageToTop();
 }
 function scrollPageToTop() {
+  if (window.homeArtistAnchorRequested && route === 'home') {
+    requestAnimationFrame(() => {
+      if (route !== 'home') return;
+      const section = document.querySelector('#featured,.home-artist-section');
+      if (section) section.scrollIntoView({ block: 'start', behavior: 'auto' });
+      else window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
+    return;
+  }
+  window.homeArtistAnchorRequested = false;
   requestAnimationFrame(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "auto" }));
@@ -4191,31 +4173,7 @@ function personalProfileRange(value) {
   return String(value || "").replace(/(\d[\d.]*)\s*[-–]\s*(?=\d)/g, "$1–");
 }
 
-function personalProfileMoreAbout(value) {
-  const groups = [];
-  let group;
-  for (const line of String(value || "").split(/\r?\n/)) {
-    if (/^(Pets|Pet Instagram Accounts?)$/i.test(line.trim())) {
-      group = { label: line.trim(), lines: [] };
-      groups.push(group);
-    } else {
-      if (!group) { group = { label: "", lines: [] }; groups.push(group); }
-      group.lines.push(line);
-    }
-  }
-  const content = groups.map(({label, lines}) => {
-    const accounts = /^Pet Instagram Accounts?$/i.test(label);
-    const copy = lines.join("\n").trim().split("\n").map(line => {
-      if (accounts) line = line.replace(/^\s*•\s*/, "").replace(/\s*:\s*(?=@)/, " · ");
-      const escaped = escapePageText(line);
-      return accounts ? escaped.replace(/(^|[^\w@])@([A-Za-z0-9_](?:[A-Za-z0-9_.]{0,28}[A-Za-z0-9_])?)(?![\w.])/g,
-        (_, prefix, handle) => `${prefix}<a href="https://www.instagram.com/${handle}/" target="_blank" rel="noopener noreferrer">@${handle}</a>`) : escaped;
-    }).join("\n");
-    if (!label && !copy) return "";
-    return `<div class="personal-more-detail">${label ? `<span>${escapePageText(label)}</span>` : ""}<p>${copy}</p></div>`;
-  }).join("");
-  return content ? `<div class="personal-more-grid">${content}</div>` : '<p class="personal-empty">No information added yet.</p>';
-}
+function personalProfileMoreAbout(value) { return ArtistProfile.renderMoreAbout(parseMoreAbout(value)); }
 
 function personalProfileName(artist, artistId) {
   if (artistId === "AT02") return "AuAu";
@@ -4224,64 +4182,18 @@ function personalProfileName(artist, artistId) {
 }
 
 function renderPersonalProfile(artist) {
-  if (!artist) return "";
-  const artistId = canonicalArtistId(artist.id);
-  if (artistId === "AT01") return "";
+  if (!artist) return '';
   ensureHomePageSettings();
-  const info = db.siteSettings.personalProfiles[artistId] || {};
-  const profileName = escapePageText(personalProfileName(artist, artistId));
-  const moreAboutTitle = "More About " + profileName;
-  const birth = formatArtistBirthEnglish(artist.birthDate || artist.birth || info.birthday);
-  const updatedDate = /^\d{4}-\d{2}-\d{2}$/.test(info.updatedDate || "")
-    ? formatArtistBirthEnglish(info.updatedDate, {day:"numeric",month:"short"}) : "";
-  const basics = [
-    ["Birthday", birth],
-    ["Zodiac sign", info.zodiac],
-    ["Chinese zodiac", info.chineseZodiac],
-    ["Blood type", info.bloodType],
-  ].filter((item) => item[1]);
-  const list = (items) =>
-    items
-      .map((item) => {
-        const label = Array.isArray(item) ? item[0] : item.label,
-          value = Array.isArray(item) ? item[1] : item.value;
-        return `<div class="personal-row"><span>${escapePageText(label || "")}</span><strong>${escapePageText(value || "")}</strong></div>`;
-      })
-      .join("");
-  const legacySizing = Object.fromEntries(
-    personalProfileLines(info.sizing).map((item) => [item.label.toLowerCase(), item.value]),
-  );
-  const sizeValue = (key, legacyLabel = "") =>
-    personalProfileRange(info[key] || legacySizing[legacyLabel.toLowerCase()] || "");
-  const mainSizes = [
-    ["Bust", sizeValue("bust", "bust")],
-    ["Waist", sizeValue("waist", "waist")],
-    ["Shirt/Tops", sizeValue("shirtTops", "shirt/tops")],
-    ["Shoe", sizeValue("shoe", "shoe")],
-  ].filter((item) => item[1]);
-  const fingers = [["T","Thumb"],["I","Index"],["M","Middle"],["R","Ring"],["L","Little"]]
-    .map(([code,label]) => ({
-      label,
-      left: personalProfileRange(info[`fingerLeft${code}`]),
-      right: personalProfileRange(info[`fingerRight${code}`]),
-    }));
-  const hasFingers = fingers.some(item => item.left || item.right);
-  const fingerTable = hasFingers ? `<div class="finger-size-heading"><span>FINGER SIZE</span><span>Unit: cm</span></div><div class="finger-table"><table aria-label="Finger size in centimeters"><thead><tr><th scope="col">Hand</th>${fingers.map(item => `<th scope="col">${item.label}</th>`).join("")}</tr></thead><tbody>${[["Left","left"],["Right","right"]].map(([label,key]) => `<tr><th scope="row">${label}</th>${fingers.map(item => `<td>${escapePageText(item[key])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
-  const hasSizing =
-    info.height || info.weight || mainSizes.length || info.wristSize || hasFingers;
-  const sizingCard = hasSizing
-    ? `<div class="sizing-metrics">${info.height ? `<div><span>Height</span><strong>${escapePageText(personalProfileRange(info.height))}</strong></div>` : ""}${info.weight ? `<div><span>Weight</span><strong>${escapePageText(personalProfileRange(info.weight))}</strong></div>` : ""}</div>${mainSizes.length ? `<div class="sizing-box-grid">${mainSizes.map((item) => `<div><span>${escapePageText(item[0])}</span><strong>${escapePageText(item[1])}</strong></div>`).join("")}</div>` : ""}${info.wristSize ? `<div class="wrist-size"><span>Wrist Size</span><strong>${escapePageText(personalProfileRange(info.wristSize))}</strong></div>` : ""}${fingerTable}`
-    : '<p class="personal-empty">No sizing information yet.</p>';
-  return `<section class="section personal-profile-section"><div class="container"><div class="personal-profile-heading"><div class="personal-profile-title"><h2>${profileName}’s Profile</h2>${updatedDate ? `<small class="personal-profile-updated">Profile info last updated on <time datetime="${escapePageText(info.updatedDate)}">${escapePageText(updatedDate)}</time></small>` : ""}</div><p>Personal details, sizing and favorites.</p></div><div class="personal-profile-layout"><article class="personal-profile-card personal-basics"><h3>Personal Information</h3>${list(basics)}${info.education ? `<div class="personal-copy"><span>Education</span><p>${escapePageText(info.education)}</p></div>` : ""}</article><article class="personal-profile-card personal-sizing"><h3>Sizing</h3>${sizingCard}</article><article class="personal-profile-card personal-more-about"><h3>${moreAboutTitle}</h3>${personalProfileMoreAbout(info.moreAbout)}</article><article class="personal-profile-card personal-favorites"><h3>Favorites</h3>${list(personalProfileLines(info.favorites)) || '<p class="personal-empty">No favorites added yet.</p>'}${info.motto ? `<blockquote><small>MOTTO</small>${escapePageText(info.motto)}</blockquote>` : ""}</article></div></div></section>`;
+  const id = canonicalArtistId(artist.id), info = db.siteSettings.personalProfiles[id] || {};
+  return ArtistProfile.renderPersonalProfile(artist, info, { name: personalProfileName(artist,id), formatBirth: formatArtistBirthEnglish, formatUpdated: date => formatArtistBirthEnglish(date,{day:'numeric',month:'short'}) });
 }
 
 const renderProfileWithPersonalDetails = profile;
 profile = function (id) {
   id = canonicalArtistId(id);
   renderProfileWithPersonalDetails(id);
-  if (!["AT02", "AT03"].includes(id)) return;
   const artist = artistById(id);
-  const heroSection = document.querySelector(".profile-head")?.closest(".section");
+  const heroSection = document.querySelector(".profile-head")?.closest(".section") || document.querySelector('.couple-profile');
   heroSection?.insertAdjacentHTML("afterend", renderPersonalProfile(artist));
 };
 
@@ -5124,19 +5036,6 @@ async function moveHomepageSection(index, direction) {
   [list[index], list[target]] = [list[target], list[index]];
   await persistHomepageSectionOrder(previous);
 }
-function renderHomepageLiveEditor() {
-  ensureHomePageSettings();
-  ensureLocalizationSettings();
-  const sections = db.siteSettings.homeSections;
-  const hero = sections.find((section) => section.id === "hero") || {};
-  const cardIds = ["couplePath", "soloPath", "scheduleDuo", "scheduleAuau", "scheduleSave"];
-  return `<section class="panel homepage-live-editor"><div class="panel-head"><div><small>HOMEPAGE PREVIEW & CONTENT</small><h2>แก้ไขหน้าแรกจากตัวอย่างหน้าบ้าน</h2><p class="master-note">รวมรูปหลัก ข้อความหัวหน้าแรก และข้อความในการ์ดไว้ในหน้าเดียว กดปุ่มแก้ไขตรงส่วนที่ต้องการได้เลย</p></div><div class="home-preview-actions"><button class="btn outline" onclick="openPageTextEditor('home','th')">แก้ไขหัวข้อหลัก</button><button class="btn" onclick="openHomeSettings()">ตั้งค่ารูปหลัก</button></div></div><div class="homepage-live-preview"><article class="live-hero-preview ${hero.visible === false ? "is-hidden" : ""}"><div><small>${escapePageText(hero.eyebrow || "AUAUSAVE FANBASE")}</small><h3>${escapePageText(hero.title || "OUR HOUSE. OUR STORY.").replace(/\n/g, "<br>")}</h3><p>${escapePageText(hero.description || "")}</p></div><label class="timeline-visibility-switch"><input type="checkbox" ${hero.visible === false ? "" : "checked"} onchange="toggleHomeSection('hero')"><span>${hero.visible === false ? "ซ่อนอยู่" : "แสดงอยู่"}</span></label></article><div class="live-card-preview-grid">${cardIds
-    .map((id) => {
-      const card = db.siteSettings.homeCards?.[id] || {};
-      return `<article class="live-card-preview"><small>${escapePageText(card.eyebrow || "")}</small><h3>${escapePageText(card.title || "")}</h3><p>${escapePageText(card.description || "")}</p><button class="btn outline" onclick="openHomeCardEditor('${id}')">แก้ไขคำ</button></article>`;
-    })
-    .join("")}</div></div></section>`;
-}
 function renderHomepageOrderEditor() {
   ensureHomePageSettings();
   const sections = db.siteSettings.homeSections;
@@ -5384,16 +5283,8 @@ function artistScheduleCardClass(artistId, index) {
 function ensureHomepageFrontDisplaySettings() {
   ensureHomePageSettings();
   db.siteSettings.homeScheduleCards ||= {};
-  db.siteSettings.homeScheduleOrder = Array.isArray(db.siteSettings.homeScheduleOrder)
-    ? db.siteSettings.homeScheduleOrder
-    : [];
   const artistIds = sortedArtists().map((artist) => artist.id);
-  db.siteSettings.homeScheduleOrder = db.siteSettings.homeScheduleOrder.filter((id) =>
-    artistIds.includes(id),
-  );
   db.artists.forEach((artist) => {
-    if (!db.siteSettings.homeScheduleOrder.includes(artist.id))
-      db.siteSettings.homeScheduleOrder.push(artist.id);
     db.siteSettings.homeScheduleCards[artist.id] = {
       visible: true,
       eyebrow: sameArtistId(artist.id, "duo") ? "COUPLE PATH" : "ARTIST PATH",
@@ -5402,12 +5293,6 @@ function ensureHomepageFrontDisplaySettings() {
       ...(db.siteSettings.homeScheduleCards[artist.id] || {}),
     };
   });
-  const priority = new Map(
-    sortedArtists().map((artist) => [artist.id, artistSchedulePriority(artist)]),
-  );
-  db.siteSettings.homeScheduleOrder.sort(
-    (a, b) => (priority.get(a) ?? 50) - (priority.get(b) ?? 50),
-  );
   const valid = (id) => artistIds.includes(id);
   db.siteSettings.homeTimelineArtistIds = Array.isArray(db.siteSettings.homeTimelineArtistIds)
     ? [...new Set(db.siteSettings.homeTimelineArtistIds.map(canonicalArtistId))].filter(valid)
@@ -5420,29 +5305,12 @@ function ensureHomepageFrontDisplaySettings() {
   if (!db.siteSettings.homePresenterArtistIds.length)
     db.siteSettings.homePresenterArtistIds = [...artistIds];
 }
-function homepageScheduleArtists() {
-  ensureHomepageFrontDisplaySettings();
-  const map = new Map(sortedArtists().map((artist) => [artist.id, artist]));
-  return db.siteSettings.homeScheduleOrder.map((id) => map.get(id)).filter(Boolean);
-}
-
 function homeScheduleDragStart(event, artistId) {
   event.dataTransfer.setData("text/plain", artistId);
   event.dataTransfer.effectAllowed = "move";
 }
 function homeScheduleDrop(event, targetId) {
-  event.preventDefault();
-  ensureHomepageFrontDisplaySettings();
-  const sourceId = event.dataTransfer.getData("text/plain"),
-    list = db.siteSettings.homeScheduleOrder,
-    from = list.indexOf(sourceId),
-    to = list.indexOf(targetId);
-  if (from < 0 || to < 0 || from === to) return;
-  const [item] = list.splice(from, 1);
-  list.splice(to, 0, item);
-  save();
-  pageContentAdmin();
-  toast("บันทึกลำดับการ์ดตารางงานแล้ว");
+  homeArtistDrop(event, targetId);
 }
 function openHomeScheduleCardEditor(artistId) {
   ensureHomepageFrontDisplaySettings();
@@ -5471,7 +5339,7 @@ function saveHomeScheduleCard(event, artistId) {
 }
 function renderHomepageScheduleOrderEditor() {
   ensureHomepageFrontDisplaySettings();
-  return `<section class="panel homepage-schedule-order-editor"><div class="panel-head"><div><small>SCHEDULE CARD ORDER</small><h2>จัดวางการ์ดตารางงาน</h2><p class="master-note">ลากเพื่อเรียงลำดับ และเปิด/ปิดการ์ดตารางงานบนหน้าแรกได้ เหมือนการ์ดศิลปิน</p></div></div><div class="home-artist-sort-grid home-schedule-sort-grid">${homepageScheduleArtists()
+  return `<section class="panel homepage-schedule-order-editor"><div class="panel-head"><div><small>SCHEDULE CARD ORDER</small><h2>จัดวางการ์ดตารางงาน</h2><p class="master-note">ลากเพื่อเรียงลำดับ และเปิด/ปิดการ์ดตารางงานบนหน้าแรกได้ เหมือนการ์ดศิลปิน</p></div></div><div class="home-artist-sort-grid home-schedule-sort-grid">${homepageOrderedArtists()
     .map((artist, index) => {
       const card = db.siteSettings.homeScheduleCards[artist.id] || {},
         color = artistDisplayColor(artist.id, index);
@@ -5824,7 +5692,6 @@ home = function () {
 let artistManagerArtistId = "";
 let artistManagerTab = "layout";
 let artistDirectoryQuery = "";
-let artistBuilderDevice = "desktop";
 
 const ARTIST_BUILDER_CORE = [
   { id: "hero", label: "Artist Hero", layout: "full", visible: true, locked: true },
@@ -5841,6 +5708,11 @@ function artistBuilderDefaults(artistId) {
   }));
 }
 
+function activeArtistBuilderSections(sections) {
+  // Older saved layouts and drafts can still contain the retired built-in section.
+  return sections.filter(section => section.id !== "diary");
+}
+
 function ensureArtistPageBuilders() {
   ensureHomePageSettings();
   db.siteSettings.artistPageBuilders ||= {};
@@ -5851,12 +5723,13 @@ function ensureArtistPageBuilders() {
       ? db.siteSettings.artistPageBuilders[artist.id]
       : [];
     const coreMap = new Map(artistBuilderDefaults(artist.id).map((item) => [item.id, item]));
-    const normalized = stored.map((item) =>
+    const normalized = activeArtistBuilderSections(stored).map((item) =>
       coreMap.has(item.id) ? { ...coreMap.get(item.id), ...item } : { ...item, custom: true },
     );
     const present = new Set(normalized.map((item) => item.id));
     artistBuilderDefaults(artist.id).forEach((item) => {
-      if (!present.has(item.id)) normalized.push(item);
+      if (present.has(item.id)) return;
+      normalized.push(item);
     });
     db.siteSettings.artistPageBuilders[artist.id] = normalized;
   });
@@ -5864,11 +5737,12 @@ function ensureArtistPageBuilders() {
 
 function artistBuilderSections(artistId) {
   ensureArtistPageBuilders();
-  return db.siteSettings.artistPageBuilders[canonicalArtistId(artistId)] || [];
+  const id = canonicalArtistId(artistId);
+  return db.siteSettings.artistPageBuilders[id] || [];
 }
 
 function artistManagerShell(content) {
-  app.innerHTML = `<div class="admin artist-manager"><div class="admin-shell">${adminSidebarMarkup("#artists", "← ดูหน้าบ้าน")}<main class="admin-main">${content}</main></div></div>`;
+  app.innerHTML = `<div class="admin artist-manager"><div class="admin-shell">${adminSidebarMarkup("/", "← ดูหน้าบ้าน")}<main class="admin-main">${content}</main></div></div>`;
 }
 
 function artistDirectoryFiltered() {
@@ -5888,8 +5762,7 @@ function artistDirectoryCard(artist) {
   const count = artistBuilderSections(artist.id).filter(
     (section) => section.visible !== false,
   ).length;
-  const published =
-    artistBuilderSections(artist.id).some((section) => section.custom) || artist.image;
+  const published = db.siteSettings.artistPublication?.[artist.id] !== false;
   return `<article class="artist-directory-card"><div class="artist-directory-portrait" style="background:${escapePageText(artist.color || "#ddd")}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="${escapePageText(artist.name)}">` : `<span>${escapePageText(artist.initial || artist.name.slice(0, 2))}</span>`}</div><div class="artist-directory-copy"><div><small>${escapePageText(artist.id)}</small><span class="artist-publish-state ${published ? "is-live" : ""}">${published ? "เผยแพร่แล้ว" : "แบบร่าง"}</span></div><h2>${escapePageText(artist.name)}</h2><p>${escapePageText(artist.realName || artist.role || "")}</p><b>Sections ${count}</b></div><div class="artist-directory-actions"><button class="btn" onclick="openArtistManager('${artist.id}','layout')">จัดการโปรไฟล์</button><a class="btn outline" href="#/${artistPublicSlug(artist.id)}">ดูหน้าบ้าน </a><button class="icon-btn" aria-label="แก้ไขข้อมูล" onclick="openForm('artists','${artist.id}')">✎</button></div></article>`;
 }
 
@@ -5922,7 +5795,7 @@ function openArtistManager(artistId, tab = "layout") {
 }
 
 function artistManagerTabs(artist) {
-  return `<nav class="artist-manager-tabs"><button class="${artistManagerTab === "data" ? "active" : ""}" onclick="openArtistManager('${artist.id}','data')">ข้อมูลศิลปิน</button><button class="${artistManagerTab === "personal" ? "active" : ""}" onclick="openArtistManager('${artist.id}','personal')">โปรไฟล์ส่วนตัว</button><button class="${artistManagerTab === "layout" ? "active" : ""}" onclick="openArtistManager('${artist.id}','layout')">จัดหน้าโปรไฟล์</button></nav>`;
+  return `<nav class="artist-manager-tabs"><button class="${artistManagerTab === "data" ? "active" : ""}" onclick="openArtistManager('${artist.id}','data')">Overview</button><button class="${artistManagerTab === "personal" ? "active" : ""}" onclick="openArtistManager('${artist.id}','personal')">โปรไฟล์ส่วนตัว</button><button class="${artistManagerTab === "layout" ? "active" : ""}" onclick="openArtistManager('${artist.id}','layout')">จัดหน้าโปรไฟล์</button></nav>`;
 }
 
 function artistDetailAdmin() {
@@ -5943,7 +5816,7 @@ function artistDetailAdmin() {
 }
 
 function renderArtistDataPanel(artist) {
-  return `<section class="panel artist-summary-panel"><div class="artist-summary-image" style="background:${escapePageText(artist.color || "#ddd")}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="">` : `<span>${escapePageText(artist.initial || "AR")}</span>`}</div><div><small>${escapePageText(artist.id)}</small><h2>${escapePageText(artist.name)}</h2><p>${escapePageText(artist.bio || "ยังไม่มีประวัติศิลปิน")}</p><dl><div><dt>Name TH</dt><dd>${escapePageText(artist.realName || "—")}</dd></div><div><dt>Name EN</dt><dd>${escapePageText(artist.nameEN || "—")}</dd></div><div><dt>Role</dt><dd>${escapePageText(artist.role || "—")}</dd></div><div><dt>Birth date</dt><dd>${escapePageText(formatArtistBirth(artist.birth) || "—")}</dd></div></dl><button class="btn" onclick="openForm('artists','${artist.id}')">แก้ไขข้อมูลศิลปิน</button></div></section>`;
+  return `<section class="panel artist-summary-panel"><div class="artist-summary-image" style="background:${escapePageText(artist.color || "#ddd")}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="">` : `<span>${escapePageText(artist.initial || "AR")}</span>`}</div><div><small>${escapePageText(artist.id)}</small><h2>${escapePageText(artist.name)}</h2><dl><div><dt>Name TH</dt><dd>${escapePageText(artist.realName || "—")}</dd></div><div><dt>Name EN</dt><dd>${escapePageText(artist.nameEN || "—")}</dd></div><div><dt>Role</dt><dd>${escapePageText(artist.role || "—")}</dd></div><div><dt>Birth date</dt><dd>${escapePageText(formatArtistBirth(artist.birth) || "—")}</dd></div></dl><button class="btn" onclick="openForm('artists','${artist.id}')">แก้ไขข้อมูลศิลปิน</button></div></section>`;
 }
 
 function renderArtistPersonalPanel(artist) {
@@ -6045,8 +5918,8 @@ function toggleArtistBuilderSection(artistId, sectionId, visible) {
   artistDetailAdmin();
 }
 
-function openArtistCustomSectionForm(artistId, sectionId = "") {
-  const section = artistBuilderSections(artistId).find((item) => item.id === sectionId) || {
+function openArtistCustomSectionForm(artistId, sectionId = "", sections = artistBuilderSections(artistId)) {
+  const section = sections.find((item) => item.id === sectionId) || {
     label: "Custom section",
     eyebrow: "",
     body: "",
@@ -6131,7 +6004,7 @@ function artistSectionLinks(section) {
 }
 
 function artistSectionLinkRow(link = {}) {
-  return `<div class="artist-section-link-row"><input name="sectionLinkLabel" value="${escapePageText(link.label || "")}" placeholder="ข้อความบนปุ่ม"><input type="url" name="sectionLinkUrl" value="${escapePageText(link.url || "")}" placeholder="https://..."><button type="button" class="icon-btn" onclick="removeArtistSectionLinkRow(this)" aria-label="ลบลิงก์">⌫</button></div>`;
+  return `<div class="artist-section-link-row"><input aria-label="Link label" name="sectionLinkLabel" value="${escapePageText(link.label || "")}" placeholder="ข้อความบนปุ่ม"><input type="url" aria-label="Link URL" name="sectionLinkUrl" value="${escapePageText(link.url || "")}" placeholder="https://..."><button type="button" class="icon-btn" onclick="removeArtistSectionLinkRow(this)" aria-label="ลบลิงก์">⌫</button></div>`;
 }
 
 function renderArtistSectionLinksEditor(section) {
@@ -6157,12 +6030,8 @@ function removeArtistSectionLinkRow(button) {
   button.closest(".artist-section-link-row")?.remove();
 }
 
-function saveArtistCustomSection(event, artistId, sectionId) {
-  event.preventDefault();
-  const form = new FormData(event.currentTarget),
-    sections = artistBuilderSections(artistId),
-    existing = sections.find((item) => item.id === sectionId),
-    requestedWidth = String(form.get("width") || "100"),
+function readArtistCustomSection(form, existing, sectionId) {
+  const requestedWidth = String(form.get("width") || "100"),
     linkLabels = form.getAll("sectionLinkLabel"),
     linkUrls = form.getAll("sectionLinkUrl"),
     links = linkUrls
@@ -6194,6 +6063,14 @@ function saveArtistCustomSection(event, artistId, sectionId) {
       layout: String(form.get("layout") || "imageLeft"),
       width: ["33", "50", "67", "100"].includes(requestedWidth) ? requestedWidth : "100",
     };
+  return section;
+}
+
+function saveArtistCustomSection(event, artistId, sectionId) {
+  event.preventDefault();
+  const sections = artistBuilderSections(artistId);
+  const existing = sections.find(item => item.id === sectionId);
+  const section = readArtistCustomSection(new FormData(event.currentTarget), existing, sectionId);
   if (existing) Object.assign(existing, section);
   else {
     const awardIndex = sections.findIndex((item) => item.id === "awards");
@@ -6620,7 +6497,7 @@ profile = function (id) {
     main.querySelector(".profile-head")?.closest(".section") ||
     main.querySelector(".couple-profile");
   let personal = main.querySelector(".personal-profile-section");
-  if (!personal && !sameArtistId(id, "duo")) {
+  if (!personal) {
     hero?.insertAdjacentHTML("afterend", renderPersonalProfile(artist));
     personal = main.querySelector(".personal-profile-section");
   }
@@ -6644,7 +6521,10 @@ profile = function (id) {
   });
   Object.entries(nodes).forEach(([sectionId, node]) => {
     const setting = sections.find((item) => item.id === sectionId);
-    if (node) node.style.display = setting?.visible === false ? "none" : "";
+    if (node) {
+      node.dataset.artistLayoutSection = sectionId;
+      node.style.display = setting?.visible === false ? "none" : "";
+    }
   });
   const ordered = sections.map((section) => nodes[section.id]).filter(Boolean),
     anchor = ordered[0];
@@ -6656,7 +6536,7 @@ profile = function (id) {
     if (node && section.visible !== false) marker.parentNode.insertBefore(node, marker);
   });
   marker.remove();
-  layoutArtistCustomRows(main, sections, nodes);
+  if (!window.ArtistLayout?.configured(sections)) layoutArtistCustomRows(main, sections, nodes);
 };
 
 function ensureProjectSettings() {
@@ -8178,23 +8058,29 @@ function formatArtistBirthEnglish(value, options = {}) {
   }).format(new Date(year, month - 1, day));
 }
 function validArtistSocials(artist) {
+  const position = item => Number(item.order) > 0 ? Number(item.order) : Infinity;
   return (Array.isArray(artist.socialLinks) ? artist.socialLinks : [])
     .filter(
       (item) =>
-        item && item.active !== false && /^https?:\/\//i.test(String(item.url || "").trim()),
+        item && item.active !== false && /^https?:\/\/[^/\s\\]/i.test(String(item.url || "").trim()) &&
+        !/[\s\\]/.test(String(item.url || "").trim()),
     )
-    .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+    .sort((a, b) => position(a) - position(b));
 }
 function artistSocialPlatformName(value) {
   return String(value || "Other").toLowerCase() === "xiaohongshu"
     ? "RedNote"
     : String(value || "Other");
 }
+function renderArtistOfficialSocials(artist) {
+  const socials = validArtistSocials(artist);
+  if (!socials.length) return "";
+  return `<section class="artist-official-socials"><h2>OFFICIAL SOCIALS</h2><div class="artist-social-grid">${socials.map((item) => `<a class="artist-social-button" href="${escapePageText(item.url.trim())}" target="_blank" rel="noopener noreferrer"><span class="artist-social-platform-label">${escapePageText(artistSocialPlatformName(item.platform))}</span><span class="artist-social-copy">${item.username ? `<small>${escapePageText(item.username)}</small>` : ""}</span></a>`).join("")}</div></section>`;
+}
 function renderUnifiedArtistProfile(artist) {
   const profileBirth = db.siteSettings?.personalProfiles?.[artist.id]?.birthday;
   const fullName = String(artist.nameEN || artist.fullNameEn || "").trim(),
-    birth = formatArtistBirthEnglish(artist.birthDate || artist.birth || profileBirth),
-    socials = validArtistSocials(artist);
+    birth = formatArtistBirthEnglish(artist.birthDate || artist.birth || profileBirth);
   const facts = [
     fullName
       ? `<div class="fact artist-full-name"><strong>${escapePageText(fullName)}</strong></div>`
@@ -8203,9 +8089,7 @@ function renderUnifiedArtistProfile(artist) {
       ? `<div class="fact artist-birth"><small>DATE OF BIRTH</small><strong>${escapePageText(birth)}</strong></div>`
       : "",
   ].join("");
-  const socialSection = socials.length
-    ? `<section class="artist-official-socials"><h2>OFFICIAL SOCIALS</h2><div class="artist-social-grid">${socials.map((item) => `<a class="artist-social-button" href="${escapePageText(item.url)}" target="_blank" rel="noopener noreferrer"><span class="artist-social-platform-label">${escapePageText(artistSocialPlatformName(item.platform))}</span><span class="artist-social-copy">${item.username ? `<small>${escapePageText(item.username)}</small>` : ""}</span></a>`).join("")}</div></section>`
-    : "";
+  const socialSection = renderArtistOfficialSocials(artist);
   const portrait = artist.image
     ? `<img src="${escapePageText(versionedMediaUrl(artist.image, artist.imageVersion || artist.id))}" alt="${escapePageText(artist.name || "Artist")}">`
     : `<span>${escapePageText(artist.initial || String(artist.name || "AR").slice(0, 2))}</span>`;
@@ -8614,7 +8498,7 @@ profile = function (id) {
 function fanbaseAdmin() {
   ensureFanbaseSocials();
   const items = [...db.siteSettings.fanbases].sort((a, b) => a.displayOrder - b.displayOrder);
-  app.innerHTML = `<div class="admin"><div class="admin-shell">${adminSidebarMarkup("#artists", "← ดูหน้าบ้าน")}<main class="admin-main"><div class="admin-top"><div><small>FANBASE MANAGEMENT</small><h1>Fanbase Socials</h1><p>จัดการข้อมูลที่แสดงใน “FOLLOW OUR FANBASES”</p></div><button class="btn" onclick="openFanbaseForm()">+ เพิ่ม Fanbase</button></div><section class="fanbase-admin-list">${items.map((x, i) => `<article class="panel fanbase-admin-card" draggable="true" data-id="${x.id}" ondragstart="fanbaseDragStart(event)" ondragover="fanbaseDragOver(event)" ondrop="fanbaseDrop(event)"><i style="background:${escapePageText(x.accentColor)}"></i><div><small>ลำดับ ${i + 1} · ${x.active ? "ACTIVE" : "INACTIVE"}</small><h2>${escapePageText(x.displayName)}</h2><p>${escapePageText(x.username || "")}</p><span>${x.socialLinks.filter((s) => s.active !== false).length} ช่องทาง</span></div><div class="actions"><button class="btn outline" onclick="openFanbaseForm('${x.id}')">แก้ไข</button><button class="icon-btn" onclick="removeFanbase('${x.id}')">ลบ</button><b class="fanbase-drag-handle">⋮⋮</b></div></article>`).join("")}</section></main></div></div>`;
+  app.innerHTML = `<div class="admin"><div class="admin-shell">${adminSidebarMarkup("/", "← ดูหน้าบ้าน")}<main class="admin-main"><div class="admin-top"><div><small>FANBASE MANAGEMENT</small><h1>Fanbase Socials</h1><p>จัดการข้อมูลที่แสดงใน “FOLLOW OUR FANBASES”</p></div><button class="btn" onclick="openFanbaseForm()">+ เพิ่ม Fanbase</button></div><section class="fanbase-admin-list">${items.map((x, i) => `<article class="panel fanbase-admin-card" draggable="true" data-id="${x.id}" ondragstart="fanbaseDragStart(event)" ondragover="fanbaseDragOver(event)" ondrop="fanbaseDrop(event)"><i style="background:${escapePageText(x.accentColor)}"></i><div><small>ลำดับ ${i + 1} · ${x.active ? "ACTIVE" : "INACTIVE"}</small><h2>${escapePageText(x.displayName)}</h2><p>${escapePageText(x.username || "")}</p><span>${x.socialLinks.filter((s) => s.active !== false).length} ช่องทาง</span></div><div class="actions"><button class="btn outline" onclick="openFanbaseForm('${x.id}')">แก้ไข</button><button class="icon-btn" onclick="removeFanbase('${x.id}')">ลบ</button><b class="fanbase-drag-handle">⋮⋮</b></div></article>`).join("")}</section></main></div></div>`;
 }
 function fanbaseLinkEditor(x = {}, i = 0) {
   return `<article class="fanbase-link-editor" draggable="true" ondragstart="fanbaseLinkDragStart(event)" ondragover="fanbaseLinkDragOver(event)" ondrop="fanbaseLinkDrop(event)"><header><b>ช่องทาง ${i + 1}</b><button type="button" onclick="this.closest('.fanbase-link-editor').remove();reindexFanbaseLinks()">ลบ</button></header><div class="form-grid"><div class="field"><label>Platform Name</label><input data-platform value="${escapePageText(x.platformName || "")}" placeholder="X, Instagram, WeChat…"></div><div class="field"><label>Display Label</label><input data-label value="${escapePageText(x.displayLabel || "")}" required></div><div class="field"><label>Link Type</label><select data-type onchange="toggleFanbaseLinkFields(this)"><option value="external" ${x.linkType === "copy" ? "" : "selected"}>External URL</option><option value="copy" ${x.linkType === "copy" ? "selected" : ""}>Copy Text</option></select></div><div class="field"><label>Username / ID</label><input data-username value="${escapePageText(x.username || "")}"></div><div class="field full fanbase-url-field"><label>URL</label><input data-url type="url" value="${escapePageText(x.url || "")}" placeholder="https://..."></div><div class="field full fanbase-copy-field"><label>Copy Text</label><input data-copy value="${escapePageText(x.copyText || "")}"></div><div class="field"><label>สถานะ</label><select data-active><option value="true" ${x.active === false ? "" : "selected"}>Active</option><option value="false" ${x.active === false ? "selected" : ""}>Inactive</option></select></div><div class="field"><label>Display Order</label><input data-order value="${i + 1}" readonly></div></div></article>`;
@@ -8795,15 +8679,7 @@ function moveHomepageArtistCard(artistId, direction) {
   toast("บันทึกลำดับการ์ดศิลปินแล้ว");
 }
 function moveHomepageScheduleCard(artistId, direction) {
-  ensureHomepageFrontDisplaySettings();
-  const list = db.siteSettings.homeScheduleOrder,
-    index = list.indexOf(artistId),
-    target = index + direction;
-  if (index < 0 || target < 0 || target >= list.length) return;
-  [list[index], list[target]] = [list[target], list[index]];
-  save();
-  pageContentAdmin();
-  toast("บันทึกลำดับการ์ดตารางงานแล้ว");
+  moveHomepageArtistCard(artistId, direction);
 }
 renderHomepageArtistOrderEditor = function () {
   const artists = homepageOrderedArtists();
@@ -8813,7 +8689,7 @@ renderHomepageArtistLiveEditor = function () {
   return "";
 };
 renderHomepageScheduleOrderEditor = function () {
-  const artists = homepageScheduleArtists();
+  const artists = homepageOrderedArtists();
   return `<section class="panel homepage-schedule-order-editor"><div class="panel-head"><div><small>SCHEDULE CARD ORDER</small><h2>จัดลำดับกลุ่มตารางงาน</h2><p class="master-note">ลากการ์ด หรือใช้ปุ่มขึ้น–ลง เพื่อกำหนดลำดับบนหน้าแรก ชื่อและรายละเอียดดึงจาก Artist Profile โดยอัตโนมัติ</p></div></div><div class="home-artist-sort-grid home-schedule-sort-grid">${artists.map((artist, index) => `<article draggable="true" ondragstart="homeScheduleDragStart(event,'${artist.id}')" ondragover="event.preventDefault()" ondrop="homeScheduleDrop(event,'${artist.id}')"><div class="home-artist-sort-order">↕ ${String(index + 1).padStart(2, "0")}</div><div class="home-schedule-sort-thumb ${artistScheduleCardClass(artist.id, index)}" style="background:${artistDisplayColor(artist.id, index)};color:#fff"><b>${escapePageText(artist.name)}</b></div><div><h3>${escapePageText(artist.name)}</h3><p>${escapePageText(artist.role || "")}</p></div><div class="card-order-buttons"><button type="button" aria-label="เลื่อนขึ้น" onclick="moveHomepageScheduleCard('${artist.id}',-1)" ${index === 0 ? "disabled" : ""}>↑</button><button type="button" aria-label="เลื่อนลง" onclick="moveHomepageScheduleCard('${artist.id}',1)" ${index === artists.length - 1 ? "disabled" : ""}>↓</button></div></article>`).join("")}</div></section>`;
 };
 homeScheduleSection = function () {
@@ -8834,7 +8710,7 @@ homeScheduleSection = function () {
 };
 artistCards = function () {
   const cards = homepageOrderedArtists();
-  return `<div class="artists homepage-artist-grid">${cards.map((artist) => `<article class="artist-card" onclick="location.hash='/${artistPublicSlug(artist.id)}'"><div class="portrait" style="background:${artist.color}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="${escapePageText(artist.name)}" loading="lazy" decoding="async">` : `<span>${escapePageText(artist.initial || artist.name.slice(0, 2))}</span>`}</div><div class="artist-meta"><h3>${escapePageText(artist.name)}</h3></div></article>`).join("")}</div>`;
+  return `<div class="artists homepage-artist-grid">${cards.map((artist) => `<article class="artist-card" onclick="location.hash='artist/${artist.id}'"><div class="portrait" style="background:${artist.color}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="${escapePageText(artist.name)}" loading="lazy" decoding="async">` : `<span>${escapePageText(artist.initial || artist.name.slice(0, 2))}</span>`}</div><div class="artist-meta"><h3>${escapePageText(artist.name)}</h3></div></article>`).join("")}</div>`;
 };
 function renderManagedPageTitleEditor() {
   const titles = ensureManagedPageTitles(),
@@ -9041,7 +8917,6 @@ admin = function () {
   adminBeforeFinalPageContentPlacement();
   if (!adminAuthenticated) return;
   const pageByTab = {
-      artists: "artists",
       events: "schedule",
       presenters: "presenters",
       awards: "awards",
@@ -9069,7 +8944,7 @@ renderHomepageArtistOrderEditor = function () {
   return `<section class="panel homepage-artist-order-editor"><div class="panel-head"><div><small>ARTIST CARDS ORDER</small><h2>จัดลำดับการ์ดศิลปิน</h2><p class="master-note">ลากการ์ดหรือใช้ปุ่มขึ้น–ลง ระบบบันทึกลำดับทันทีเหมือนส่วนจัดลำดับหน้าแรก</p></div></div><div class="section-builder-list homepage-card-order-list">${artists.map((artist, index) => `<article class="builder-item" draggable="true" ondragstart="homeArtistDragStart(event,'${artist.id}')" ondragover="event.preventDefault()" ondrop="homeArtistDrop(event,'${artist.id}')"><div class="builder-order"><button type="button" onclick="moveHomepageArtistCard('${artist.id}',-1)" ${index === 0 ? "disabled" : ""}>↑</button><span>${String(index + 1).padStart(2, "0")}</span><button type="button" onclick="moveHomepageArtistCard('${artist.id}',1)" ${index === artists.length - 1 ? "disabled" : ""}>↓</button></div><div class="home-artist-sort-thumb" style="background:${artist.color}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="">` : `<span>${escapePageText(artist.initial || artist.name.slice(0, 2))}</span>`}</div><div class="builder-content"><small>ARTIST CARD</small><h3>${escapePageText(artist.name)}</h3><p>${escapePageText(artist.role || "")}</p></div></article>`).join("")}</div></section>`;
 };
 renderHomepageScheduleOrderEditor = function () {
-  const artists = homepageScheduleArtists();
+  const artists = homepageOrderedArtists();
   return `<section class="panel homepage-schedule-order-editor"><div class="panel-head"><div><small>SCHEDULE CARD ORDER</small><h2>จัดลำดับกลุ่มตารางงาน</h2><p class="master-note">ลากการ์ดหรือใช้ปุ่มขึ้น–ลง ระบบบันทึกลำดับทันทีเหมือนส่วนจัดลำดับหน้าแรก</p></div></div><div class="section-builder-list homepage-card-order-list">${artists.map((artist, index) => `<article class="builder-item" draggable="true" ondragstart="homeScheduleDragStart(event,'${artist.id}')" ondragover="event.preventDefault()" ondrop="homeScheduleDrop(event,'${artist.id}')"><div class="builder-order"><button type="button" onclick="moveHomepageScheduleCard('${artist.id}',-1)" ${index === 0 ? "disabled" : ""}>↑</button><span>${String(index + 1).padStart(2, "0")}</span><button type="button" onclick="moveHomepageScheduleCard('${artist.id}',1)" ${index === artists.length - 1 ? "disabled" : ""}>↓</button></div><div class="home-schedule-sort-thumb ${artistScheduleCardClass(artist.id, index)}" style="background:${artistDisplayColor(artist.id, index)};color:#fff"><b>${escapePageText(artist.name)}</b></div><div class="builder-content"><small>SCHEDULE GROUP</small><h3>${escapePageText(artist.name)}</h3><p>${escapePageText(artist.role || "")}</p></div></article>`).join("")}</div></section>`;
 };
 
@@ -9458,7 +9333,7 @@ admin = function () {
 };
 ensureAwardSections();
 
-/* Keep Schedule in homepage ordering; the Artists page also has its own schedule view. */
+/* Keep Schedule in homepage section ordering. */
 const ensureHomePageSettingsBeforeArtistScheduleMove = ensureHomePageSettings;
 ensureHomePageSettings = function () {
   ensureHomePageSettingsBeforeArtistScheduleMove();
@@ -9482,88 +9357,9 @@ ensureHomePageSettings = function () {
   }
 };
 
-function artistDirectoryScheduleSection() {
-  const template = document.createElement("template");
-  template.innerHTML = homeScheduleSection();
-  const section = template.content.querySelector(".home-schedules");
-  if (!section) return "";
-  section.classList.remove("home-schedules");
-  section.classList.add("artists-schedules");
-  const heading = section.querySelector(".section-head h2");
-  if (heading) heading.textContent = "This Month’s Work Schedule";
-  return section.outerHTML;
-}
-
-const homeBeforeArtistScheduleMove = home;
-home = function () {
-  homeBeforeArtistScheduleMove();
-};
-
-const listingBeforeArtistScheduleMove = listing;
-listing = function (type) {
-  listingBeforeArtistScheduleMove(type);
-  if (type !== "artists") return;
-  const artistGrid = document.querySelector("main .artists");
-  const hostSection = artistGrid?.closest(".section");
-  if (hostSection && !document.querySelector("main .artists-schedules")) {
-    hostSection.insertAdjacentHTML("afterend", artistDirectoryScheduleSection());
-  }
-};
-
-function refreshScheduleManagement() {
-  if (adminAuthenticated && adminTab === "artists") admin();
-  else pageContentAdmin();
-}
-
-homeScheduleDrop = function (event, targetId) {
-  event.preventDefault();
-  ensureHomepageFrontDisplaySettings();
-  const sourceId = event.dataTransfer.getData("text/plain");
-  const list = db.siteSettings.homeScheduleOrder;
-  const from = list.indexOf(sourceId),
-    to = list.indexOf(targetId);
-  if (from < 0 || to < 0 || from === to) return;
-  const [item] = list.splice(from, 1);
-  list.splice(to, 0, item);
-  save();
-  refreshScheduleManagement();
-  toast("บันทึกลำดับกลุ่มตารางงานแล้ว");
-};
-
-moveHomepageScheduleCard = function (artistId, direction) {
-  ensureHomepageFrontDisplaySettings();
-  const list = db.siteSettings.homeScheduleOrder;
-  const index = list.indexOf(artistId),
-    target = index + direction;
-  if (index < 0 || target < 0 || target >= list.length) return;
-  [list[index], list[target]] = [list[target], list[index]];
-  save();
-  refreshScheduleManagement();
-  toast("บันทึกลำดับกลุ่มตารางงานแล้ว");
-};
-
-const artistDirectoryAdminBeforeScheduleMove = artistDirectoryAdmin;
-artistDirectoryAdmin = function () {
-  artistDirectoryAdminBeforeScheduleMove();
-  const tools = document.querySelector(".artist-directory-tools");
-  if (!tools || document.querySelector(".artists-schedule-admin")) return;
-  const panel = document.createElement("div");
-  panel.className = "artists-schedule-admin";
-  panel.innerHTML = renderHomepageScheduleOrderEditor()
-    .replace("SCHEDULE CARD ORDER", "ARTISTS · SCHEDULE")
-    .replace("จัดลำดับกลุ่มตารางงาน", "จัดลำดับตารางงานหน้า Artists")
-    .replace(
-      "ระบบบันทึกลำดับทันทีเหมือนส่วนจัดลำดับหน้าแรก",
-      "ลำดับนี้ใช้กับตารางงานที่แสดงใต้รายชื่อศิลปินในหน้า #artists",
-    );
-  tools.insertAdjacentElement("beforebegin", panel);
-};
-
-
 ensureHomePageSettings();
 
-/* Homepage schedule: one chronological list with artist colour coding.
-   The grouped schedule on the Artists page remains a separate view. */
+/* Homepage schedule retains chronological event order within each artist group. */
 function unifiedHomeScheduleMeta(event) {
   if (isSeriesBroadcast(event)) {
     return normalizeBroadcasts(event.broadcasts)
@@ -10359,18 +10155,6 @@ const renderHomeWithoutLegacyHero = home;
 home = function () {
   renderHomeWithoutLegacyHero();
   document.querySelector("#app main > .hero")?.remove();
-};
-
-renderHomepageLiveEditor = function () {
-  ensureHomePageSettings();
-  ensureLocalizationSettings();
-  const cardIds = ["couplePath", "soloPath", "scheduleDuo", "scheduleAuau", "scheduleSave"];
-  return `<section class="panel homepage-live-editor"><div class="panel-head"><div><small>HOMEPAGE CONTENT</small><h2>แก้ไขการ์ดหน้าแรก</h2><p class="master-note">แก้ไขข้อความของการ์ดที่แสดงบนหน้าแรกได้จากจุดเดียว</p></div></div><div class="homepage-live-preview"><div class="live-card-preview-grid">${cardIds
-    .map((id) => {
-      const card = db.siteSettings.homeCards?.[id] || {};
-      return `<article class="live-card-preview"><small>${escapePageText(card.eyebrow || "")}</small><h3>${escapePageText(card.title || "")}</h3><p>${escapePageText(card.description || "")}</p><button class="btn outline" onclick="openHomeCardEditor('${id}')">แก้ไขคำ</button></article>`;
-    })
-    .join("")}</div></div></section>`;
 };
 
 function promoteAdminManagementLabel(expectedLabel) {

@@ -18,9 +18,10 @@ function redirects(file, href) {
 test('top-level static entries load the shared app and restore clean URLs with query parameters', () => {
   for (const page of ['projects', 'presenters', 'awards', 'artists', 'schedule', 'auausave']) {
     const href = `https://auausaveth.com/${page}?utm_source=test`;
+    const expected = page === "artists" ? "https://auausaveth.com/?utm_source=test" : href;
     const calls = redirects(`${page}/index.html`, href);
     assert.equal(calls.length, 1, page);
-    assert.equal(routes.canonicalHref(calls[0]), href, page);
+    assert.equal(routes.canonicalHref(calls[0]), expected, page);
   }
 });
 

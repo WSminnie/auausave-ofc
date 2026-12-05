@@ -11,6 +11,9 @@ create table if not exists public.artists (
   created_at timestamptz default now(), updated_at timestamptz default now()
 );
 
+-- Personal profile visibility: absent keys stay visible in older clients.
+alter table public.artists add column if not exists profile_visibility jsonb not null default '{"groups":{"personal":true,"sizing":true,"more_about":true,"favorites":true,"motto":true},"fields":{"zodiac":true,"chinese_zodiac":true,"blood_type":true,"education":true,"height":true,"weight":true,"bust":true,"waist":true,"shirt":true,"shoe":true,"wrist":true,"finger_size":true}}'::jsonb;
+
 -- Safe migration for databases created before Artist Official Socials existed.
 alter table public.artists add column if not exists social_links jsonb not null default '[]'::jsonb;
 

@@ -125,6 +125,7 @@
     artists: (r) => ({
       id: r.id,
       name: r.nickname ?? r.name,
+      profileVisibility: r.profile_visibility || {},
       realName: r.name_TH ?? r.real_name,
       nameEN: r.name_EN || "",
       role: r.role,
@@ -219,6 +220,7 @@
     artists: (r) => ({
       id: r.id,
       nickname: r.name,
+      profile_visibility: window.ArtistProfile ? window.ArtistProfile.normalizeVisibility(r.profileVisibility) : (r.profileVisibility || {}),
       name_TH: r.realName || null,
       name_EN: r.nameEN || null,
       role: r.role,
@@ -396,9 +398,14 @@
       const oldManagedRecords = (existing || [])
         .filter((row) => knownBeforeSave.has(row.id))
         .map(mapFromDb[table]);
+      const savedSocials = table === "artists"
+        ? new Map((existing || []).map(row => [row.id, row.social_links]))
+        : null;
       const prepared = await Promise.all(
         database[table].map(async (record) => {
           const copy = { ...record };
+          const existingLinks = savedSocials?.get(record.id);
+          if (Array.isArray(existingLinks)) copy.socialLinks = existingLinks;
           for (const field of mediaFields) {
             if (!copy[field] || !String(copy[field]).startsWith("data:")) continue;
             const blob = await (await fetch(copy[field])).blob();
@@ -478,8 +485,9 @@
       );
     if (legacyFreeSettings.pageContent) delete legacyFreeSettings.pageContent.home;
     const localSettings = { ...database.siteSettings };
-    // The ordering control owns these fields. Keep stale admin tabs from overwriting them.
-    for (const key of ["homeArtistOrder", "homeScheduleOrder"]) {
+    // The focused controls own these fields. A stale calendar or profile
+    // snapshot must not undo the order or layout saved in another admin tab.
+    for (const key of ["homeArtistOrder", "homeScheduleOrder", "artistPageBuilders"]) {
       if (Object.hasOwn(legacyFreeSettings, key)) delete localSettings[key];
     }
     const mergedSettings = mergeSettings(legacyFreeSettings, localSettings);
@@ -586,6 +594,25 @@
     return true;
   }
 
+  async function saveArtistPageBuilder(artistId, sections) {
+    const prepared = await uploadEmbeddedMedia(sections, "settings/homepage/artistPageBuilders/" + artistId);
+    const { data, error } = await client.rpc("set_artist_page_builder", {
+      p_artist_id: artistId,
+      p_sections: prepared,
+    });
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("Artist page layout could not be saved");
+    return data;
+  }
+
+  async function saveArtistSocialLinks(artistId, links) {
+    const { data, error } = await client.from("artists").update({ social_links: links })
+      .eq("id", artistId).select("social_links").single();
+    if (error) throw error;
+    if (!Array.isArray(data?.social_links)) throw new Error("Official socials could not be saved");
+    return data.social_links;
+  }
+
   window.auausaveDB = {
     client,
     load,
@@ -600,5 +627,7 @@
     saveEventOrder,
     saveReferencedEvent,
     saveHomepageArtistOrder: ids => window.queueDatabaseWrite(() => saveHomepageArtistOrder(ids)),
+    saveArtistPageBuilder: (id, sections) => window.queueDatabaseWrite(() => saveArtistPageBuilder(id, sections)),
+    saveArtistSocialLinks: (id, links) => window.queueDatabaseWrite(() => saveArtistSocialLinks(id, links)),
   };
 })();

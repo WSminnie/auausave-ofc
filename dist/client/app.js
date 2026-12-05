@@ -1685,7 +1685,6 @@ const configs = {
       ["birth", "วันเกิด", "date", false],
       ["initial", "อักษรย่อ"],
       ["color", "พื้นหลัง (CSS)"],
-      ["bio", "ประวัติ", "textarea"],
     ],
   },
   events: {
@@ -3060,19 +3059,15 @@ function pageContentAdmin() {
       if (action === "hero-settings") openHomeSettings();
     }),
   );
-  document
-    .querySelector(".builder-note")
-    ?.insertAdjacentHTML("beforebegin", renderHomeCardSettings());
-  if (!["preview", "cards", "order"].includes(homeBuilderTab)) homeBuilderTab = "preview";
+  if (!["preview", "order"].includes(homeBuilderTab)) homeBuilderTab = "preview";
   document
     .querySelector(".admin-top")
     ?.insertAdjacentHTML(
       "afterend",
-      `<nav class="home-builder-tabs" aria-label="เมนูจัดหน้าแรก"><button class="${homeBuilderTab === "preview" ? "active" : ""}" onclick="homeBuilderTab='preview';pageContentAdmin()">ตัวอย่างและข้อความหลัก</button><button class="${homeBuilderTab === "cards" ? "active" : ""}" onclick="homeBuilderTab='cards';pageContentAdmin()">ข้อความในการ์ด</button><button class="${homeBuilderTab === "order" ? "active" : ""}" onclick="homeBuilderTab='order';pageContentAdmin()">จัดลำดับ</button></nav>`,
+      `<nav class="home-builder-tabs" aria-label="เมนูจัดหน้าแรก"><button class="${homeBuilderTab === "preview" ? "active" : ""}" onclick="homeBuilderTab='preview';pageContentAdmin()">ตัวอย่างและข้อความหลัก</button><button class="${homeBuilderTab === "order" ? "active" : ""}" onclick="homeBuilderTab='order';pageContentAdmin()">จัดลำดับ</button></nav>`,
     );
   const homeBuilderPanels = {
     preview: [document.querySelector(".home-setting-panel")],
-    cards: [document.querySelector(".home-card-settings")],
     order: [
       document.querySelector(".builder-note"),
       document.querySelector(".section-builder-list"),
@@ -3083,36 +3078,6 @@ function pageContentAdmin() {
       if (panel) panel.style.display = tab === homeBuilderTab ? "" : "none";
     }),
   );
-}
-function renderHomeCardSettings() {
-  ensureLocalizationSettings();
-  return `<section class="panel home-card-settings"><div class="panel-head"><div><small>HOMEPAGE CARD CONTENT</small><h2>ข้อความในการ์ดหน้าแรก</h2><p class="master-note">แก้ไขข้อความบนการ์ดพาสและการ์ดตารางงาน</p></div></div><div class="home-card-setting-grid">${Object.entries(
-    db.siteSettings.homeCards,
-  )
-    .map(
-      ([id, card]) =>
-        `<article><div><small>${card.eyebrow}</small><h3>${card.label}</h3><p>${card.title}</p></div><button class="btn outline" onclick="openHomeCardEditor('${id}')">แก้ไขคำ</button></article>`,
-    )
-    .join("")}</div></section>`;
-}
-function openHomeCardEditor(id) {
-  const card = db.siteSettings.homeCards[id];
-  if (!card) return;
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    `<div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2>แก้ไข${card.label}</h2><button class="close" onclick="closeModal()">×</button></div><form onsubmit="saveHomeCard(event,'${id}')"><div class="form-grid"><div class="field full"><label>ข้อความด้านบน</label><input name="eyebrow" value="${escapePageText(card.eyebrow)}"></div><div class="field full"><label>หัวข้อการ์ด</label><input name="title" value="${escapePageText(card.title)}" required></div><div class="field full"><label>คำอธิบาย</label><textarea name="description">${escapePageText(card.description)}</textarea></div>${id === "couplePath" ? `<div class="field full"><label>ข้อความปุ่ม</label><input name="cta" value="${escapePageText(card.cta)}"></div>` : ""}</div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit">บันทึกข้อความ</button></div></form></div></div>`,
-  );
-}
-function saveHomeCard(event, id) {
-  event.preventDefault();
-  Object.assign(
-    db.siteSettings.homeCards[id],
-    Object.fromEntries(new FormData(event.currentTarget)),
-  );
-  save();
-  closeModal();
-  pageContentAdmin();
-  toast("บันทึกข้อความในการ์ดแล้ว");
 }
 function escapePageText(value = "") {
   return String(value)
@@ -5158,19 +5123,6 @@ async function moveHomepageSection(index, direction) {
   [list[index], list[target]] = [list[target], list[index]];
   await persistHomepageSectionOrder(previous);
 }
-function renderHomepageLiveEditor() {
-  ensureHomePageSettings();
-  ensureLocalizationSettings();
-  const sections = db.siteSettings.homeSections;
-  const hero = sections.find((section) => section.id === "hero") || {};
-  const cardIds = ["couplePath", "soloPath", "scheduleDuo", "scheduleAuau", "scheduleSave"];
-  return `<section class="panel homepage-live-editor"><div class="panel-head"><div><small>HOMEPAGE PREVIEW & CONTENT</small><h2>แก้ไขหน้าแรกจากตัวอย่างหน้าบ้าน</h2><p class="master-note">รวมรูปหลัก ข้อความหัวหน้าแรก และข้อความในการ์ดไว้ในหน้าเดียว กดปุ่มแก้ไขตรงส่วนที่ต้องการได้เลย</p></div><div class="home-preview-actions"><button class="btn outline" onclick="openPageTextEditor('home','th')">แก้ไขหัวข้อหลัก</button><button class="btn" onclick="openHomeSettings()">ตั้งค่ารูปหลัก</button></div></div><div class="homepage-live-preview"><article class="live-hero-preview ${hero.visible === false ? "is-hidden" : ""}"><div><small>${escapePageText(hero.eyebrow || "AUAUSAVE FANBASE")}</small><h3>${escapePageText(hero.title || "OUR HOUSE. OUR STORY.").replace(/\n/g, "<br>")}</h3><p>${escapePageText(hero.description || "")}</p></div><label class="timeline-visibility-switch"><input type="checkbox" ${hero.visible === false ? "" : "checked"} onchange="toggleHomeSection('hero')"><span>${hero.visible === false ? "ซ่อนอยู่" : "แสดงอยู่"}</span></label></article><div class="live-card-preview-grid">${cardIds
-    .map((id) => {
-      const card = db.siteSettings.homeCards?.[id] || {};
-      return `<article class="live-card-preview"><small>${escapePageText(card.eyebrow || "")}</small><h3>${escapePageText(card.title || "")}</h3><p>${escapePageText(card.description || "")}</p><button class="btn outline" onclick="openHomeCardEditor('${id}')">แก้ไขคำ</button></article>`;
-    })
-    .join("")}</div></div></section>`;
-}
 function renderHomepageOrderEditor() {
   ensureHomePageSettings();
   const sections = db.siteSettings.homeSections;
@@ -5197,14 +5149,12 @@ pageContentAdmin = function () {
       `<nav class="home-builder-tabs" aria-label="เมนูจัดหน้าแรก"><button class="${homeBuilderTab === "order" ? "active" : ""}" onclick="homeBuilderTab='order';pageContentAdmin()">จัดลำดับ</button><button class="${homeBuilderTab === "content" ? "active" : ""}" onclick="homeBuilderTab='content';pageContentAdmin()">แก้ไขหน้าแรก</button></nav>`,
     );
   document.querySelector(".home-setting-panel")?.remove();
-  document.querySelector(".home-card-settings")?.remove();
   document.querySelector(".builder-note")?.remove();
   document.querySelector(".section-builder-list")?.remove();
   const main = document.querySelector(".admin-main");
-  main?.insertAdjacentHTML(
-    "beforeend",
-    homeBuilderTab === "order" ? renderHomepageOrderEditor() : renderHomepageLiveEditor(),
-  );
+  if (homeBuilderTab === "order") {
+    main?.insertAdjacentHTML("beforeend", renderHomepageOrderEditor());
+  }
   applyHeroOverlaySettings();
 };
 function ensureHomepageArtistCards() {
@@ -5439,16 +5389,8 @@ function artistScheduleCardClass(artistId, index) {
 function ensureHomepageFrontDisplaySettings() {
   ensureHomePageSettings();
   db.siteSettings.homeScheduleCards ||= {};
-  db.siteSettings.homeScheduleOrder = Array.isArray(db.siteSettings.homeScheduleOrder)
-    ? db.siteSettings.homeScheduleOrder
-    : [];
   const artistIds = sortedArtists().map((artist) => artist.id);
-  db.siteSettings.homeScheduleOrder = db.siteSettings.homeScheduleOrder.filter((id) =>
-    artistIds.includes(id),
-  );
   db.artists.forEach((artist) => {
-    if (!db.siteSettings.homeScheduleOrder.includes(artist.id))
-      db.siteSettings.homeScheduleOrder.push(artist.id);
     db.siteSettings.homeScheduleCards[artist.id] = {
       visible: true,
       eyebrow: sameArtistId(artist.id, "duo") ? "COUPLE PATH" : "ARTIST PATH",
@@ -5457,12 +5399,6 @@ function ensureHomepageFrontDisplaySettings() {
       ...(db.siteSettings.homeScheduleCards[artist.id] || {}),
     };
   });
-  const priority = new Map(
-    sortedArtists().map((artist) => [artist.id, artistSchedulePriority(artist)]),
-  );
-  db.siteSettings.homeScheduleOrder.sort(
-    (a, b) => (priority.get(a) ?? 50) - (priority.get(b) ?? 50),
-  );
   const valid = (id) => artistIds.includes(id);
   db.siteSettings.homeTimelineArtistIds = Array.isArray(db.siteSettings.homeTimelineArtistIds)
     ? [...new Set(db.siteSettings.homeTimelineArtistIds.map(canonicalArtistId))].filter(valid)
@@ -5477,8 +5413,7 @@ function ensureHomepageFrontDisplaySettings() {
 }
 function homepageScheduleArtists() {
   ensureHomepageFrontDisplaySettings();
-  const map = new Map(sortedArtists().map((artist) => [artist.id, artist]));
-  return db.siteSettings.homeScheduleOrder.map((id) => map.get(id)).filter(Boolean);
+  return homepageOrderedArtists();
 }
 
 function homeScheduleDragStart(event, artistId) {
@@ -5489,7 +5424,7 @@ function homeScheduleDrop(event, targetId) {
   event.preventDefault();
   ensureHomepageFrontDisplaySettings();
   const sourceId = event.dataTransfer.getData("text/plain"),
-    list = db.siteSettings.homeScheduleOrder,
+    list = db.siteSettings.homeArtistOrder,
     from = list.indexOf(sourceId),
     to = list.indexOf(targetId);
   if (from < 0 || to < 0 || from === to) return;
@@ -5864,7 +5799,7 @@ pageContentAdmin = function () {
   pageContentAdminBeforeMediaBanner();
   if (!adminAuthenticated || adminTab !== "pagecontent" || homeBuilderTab !== "content") return;
   document
-    .querySelector(".homepage-live-editor")
+    .querySelector(".home-builder-tabs")
     ?.insertAdjacentHTML("afterend", homeBannerAdminPanel());
 };
 const pageContentAdminBeforeWideBannerLabel = pageContentAdmin;
@@ -5912,7 +5847,7 @@ function ensureArtistPageBuilders() {
       ? db.siteSettings.artistPageBuilders[artist.id]
       : [];
     const coreMap = new Map(artistBuilderDefaults(artist.id).map((item) => [item.id, item]));
-    const normalized = stored.map((item) =>
+    const normalized = stored.filter((item) => item.id !== "diary").map((item) =>
       coreMap.has(item.id) ? { ...coreMap.get(item.id), ...item } : { ...item, custom: true },
     );
     const present = new Set(normalized.map((item) => item.id));
@@ -6004,7 +5939,7 @@ function artistDetailAdmin() {
 }
 
 function renderArtistDataPanel(artist) {
-  return `<section class="panel artist-summary-panel"><div class="artist-summary-image" style="background:${escapePageText(artist.color || "#ddd")}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="">` : `<span>${escapePageText(artist.initial || "AR")}</span>`}</div><div><small>${escapePageText(artist.id)}</small><h2>${escapePageText(artist.name)}</h2><p>${escapePageText(artist.bio || "ยังไม่มีประวัติศิลปิน")}</p><dl><div><dt>Name TH</dt><dd>${escapePageText(artist.realName || "—")}</dd></div><div><dt>Name EN</dt><dd>${escapePageText(artist.nameEN || "—")}</dd></div><div><dt>Role</dt><dd>${escapePageText(artist.role || "—")}</dd></div><div><dt>Birth date</dt><dd>${escapePageText(formatArtistBirth(artist.birth) || "—")}</dd></div></dl><button class="btn" onclick="openForm('artists','${artist.id}')">แก้ไขข้อมูลศิลปิน</button></div></section>`;
+  return `<section class="panel artist-summary-panel"><div class="artist-summary-image" style="background:${escapePageText(artist.color || "#ddd")}">${artist.image ? `<img src="${escapePageText(artist.image)}" alt="">` : `<span>${escapePageText(artist.initial || "AR")}</span>`}</div><div><small>${escapePageText(artist.id)}</small><h2>${escapePageText(artist.name)}</h2><dl><div><dt>Name TH</dt><dd>${escapePageText(artist.realName || "—")}</dd></div><div><dt>Name EN</dt><dd>${escapePageText(artist.nameEN || "—")}</dd></div><div><dt>Role</dt><dd>${escapePageText(artist.role || "—")}</dd></div><div><dt>Birth date</dt><dd>${escapePageText(formatArtistBirth(artist.birth) || "—")}</dd></div></dl><button class="btn" onclick="openForm('artists','${artist.id}')">แก้ไขข้อมูลศิลปิน</button></div></section>`;
 }
 
 function renderArtistPersonalPanel(artist) {
@@ -8857,7 +8792,7 @@ function moveHomepageArtistCard(artistId, direction) {
 }
 function moveHomepageScheduleCard(artistId, direction) {
   ensureHomepageFrontDisplaySettings();
-  const list = db.siteSettings.homeScheduleOrder,
+  const list = db.siteSettings.homeArtistOrder,
     index = list.indexOf(artistId),
     target = index + direction;
   if (index < 0 || target < 0 || target >= list.length) return;
@@ -9580,7 +9515,7 @@ homeScheduleDrop = function (event, targetId) {
   event.preventDefault();
   ensureHomepageFrontDisplaySettings();
   const sourceId = event.dataTransfer.getData("text/plain");
-  const list = db.siteSettings.homeScheduleOrder;
+  const list = db.siteSettings.homeArtistOrder;
   const from = list.indexOf(sourceId),
     to = list.indexOf(targetId);
   if (from < 0 || to < 0 || from === to) return;
@@ -9593,7 +9528,7 @@ homeScheduleDrop = function (event, targetId) {
 
 moveHomepageScheduleCard = function (artistId, direction) {
   ensureHomepageFrontDisplaySettings();
-  const list = db.siteSettings.homeScheduleOrder;
+  const list = db.siteSettings.homeArtistOrder;
   const index = list.indexOf(artistId),
     target = index + direction;
   if (index < 0 || target < 0 || target >= list.length) return;
@@ -10425,18 +10360,6 @@ const renderHomeWithoutLegacyHero = home;
 home = function () {
   renderHomeWithoutLegacyHero();
   document.querySelector("#app main > .hero")?.remove();
-};
-
-renderHomepageLiveEditor = function () {
-  ensureHomePageSettings();
-  ensureLocalizationSettings();
-  const cardIds = ["couplePath", "soloPath", "scheduleDuo", "scheduleAuau", "scheduleSave"];
-  return `<section class="panel homepage-live-editor"><div class="panel-head"><div><small>HOMEPAGE CONTENT</small><h2>แก้ไขการ์ดหน้าแรก</h2><p class="master-note">แก้ไขข้อความของการ์ดที่แสดงบนหน้าแรกได้จากจุดเดียว</p></div></div><div class="homepage-live-preview"><div class="live-card-preview-grid">${cardIds
-    .map((id) => {
-      const card = db.siteSettings.homeCards?.[id] || {};
-      return `<article class="live-card-preview"><small>${escapePageText(card.eyebrow || "")}</small><h3>${escapePageText(card.title || "")}</h3><p>${escapePageText(card.description || "")}</p><button class="btn outline" onclick="openHomeCardEditor('${id}')">แก้ไขคำ</button></article>`;
-    })
-    .join("")}</div></div></section>`;
 };
 
 function promoteAdminManagementLabel(expectedLabel) {

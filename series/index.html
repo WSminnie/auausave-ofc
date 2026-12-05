@@ -5,7 +5,7 @@
   <link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png" />
   <base href="/" />
   <meta charset="UTF-8" />
-  <script src="public-routes.js?v=20261204-admin-launch"></script>
+  <script src="public-routes.js?v=20261205-artist-routes"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Your fan hub for Auau–Save schedules, series, brand partnerships, and memorable moments." />
   <title>AUAUSAVE TH</title>
@@ -34,8 +34,8 @@
   <script>document.documentElement.classList.add('initial-route-loading');if('scrollRestoration' in history)history.scrollRestoration='manual';window.scrollTo(0,0);</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261204-admin-responsive" />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261205-homepage-controls" />
   <link rel="stylesheet" href="archive.css?v=20261110-clean-urls" />
   <link rel="stylesheet" href="series/styles/series.css?v=20261127-progressive">
   <link rel="stylesheet" href="series/styles/responsive-detail.css?v=20261127-shared-header">
@@ -46,7 +46,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js?v=20261110-clean-urls"></script>
-  <script src="supabase-db.js?v=20261205-homepage-one"></script>
+  <script src="/artist-profile.js?v=20261205-profile-card-layout"></script>
+  <script src="supabase-db.js?v=20261205-artist-final"></script>
   <script src="data.js?v=20261110-clean-urls"></script>
   <script src="series/types.js?v=20261126-media-highlight"></script>
   <script src="series/services/series-api.js?v=20261127-progressive"></script>
@@ -71,12 +72,19 @@
   <script src="analytics.js?v=20261110-clean-urls"></script>
   <script src="admin/chrome-i18n.js?v=20261204-admin-chrome-en"></script>
   <link rel="stylesheet" href="series/styles/admin.css?v=20261204-list-layout">
-  <script src="app.js?v=20261205-homepage-one"></script>
-  <link rel="stylesheet" href="/admin/homepage.css?v=20261205-homepage-one">
-  <script src="/admin/homepage-order.js?v=20261205-homepage-one"></script>
+  <script src="app.js?v=20261205-artist-release"></script>
+  <link rel="stylesheet" href="/admin/artist-management.css?v=20261205-artist-final">
+  <link rel="stylesheet" href="/admin/homepage.css?v=20261205-artist-release">
+  <script src="/admin/artist-management.js?v=20261205-artist-release"></script>
+  <script src="/admin/artist-layout.js?v=20261205-layout-list"></script>
+  <script src="/admin/artist-socials.js?v=20261205"></script>
+  <script src="/admin/artist-profile.js?v=20261205-artist-tabs"></script>
   <!-- Solo profile enhancement runs after the application globals exist. -->
-  <link rel="stylesheet" href="save-profile-tabs.css?v=20261127-solo-profile-polish">
-  <script src="save-profile-tabs.js?v=20261110-clean-urls"></script>
+  <link rel="stylesheet" href="save-profile-tabs.css?v=20261205-profile-restored">
+  <link rel="stylesheet" href="/artist-profile.css?v=20261205-artist-tabs">
+  <link rel="stylesheet" href="/admin/artist-layout.css?v=20261205-layout-list">
+  <link rel="stylesheet" href="/admin/artist-socials.css?v=20261205">
+  <script src="save-profile-tabs.js?v=20261205-artist-tabs"></script>
   <link rel="stylesheet" href="schedule-export.css?v=20261126-calendar-controls">
   <script src="schedule-export.js?v=20261126-calendar-controls"></script>
 <link rel="stylesheet" href="couple-overview.css?v=20261127-transparent-sections">
