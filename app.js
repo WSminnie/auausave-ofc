@@ -531,6 +531,10 @@ let route = window.PublicRoutes?.resolve(location) || location.hash.slice(1) || 
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const app = document.querySelector("#app");
 let databaseSyncQueue = Promise.resolve();
+function queueDatabaseWrite(write) {
+  databaseSyncQueue = databaseSyncQueue.catch(() => {}).then(write);
+  return databaseSyncQueue;
+}
 function updateDatabaseStatusUi(message, connected) {
   adminDatabaseStatus = message;
   const status = document.querySelector(".admin-db-status");
@@ -634,10 +638,7 @@ async function syncDatabaseInBackground() {
     if (data.session) {
       updateDatabaseStatusUi(AdminChromeText.status.saving, false);
       const snapshot = structuredClone(db);
-      databaseSyncQueue = databaseSyncQueue
-        .catch(() => {})
-        .then(() => window.auausaveDB.save(snapshot));
-      const synced = await databaseSyncQueue;
+      const synced = await queueDatabaseWrite(() => window.auausaveDB.save(snapshot));
       applySyncedMediaUrls(synced, snapshot);
       adminDatabaseLoaded = true;
       updateDatabaseStatusUi(AdminChromeText.status.saved, true);
@@ -1422,7 +1423,7 @@ function homeScheduleSection() {
     ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
     monthLabel = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(now),
     monthly = publicOrderedEvents().filter((e) => e.date.startsWith(ym));
-  const cards = homepageScheduleArtists()
+  const cards = homepageOrderedArtists()
     .filter((artist) => db.siteSettings.homeScheduleCards[artist.id]?.visible !== false)
     .map((artist, index) => {
       const card = db.siteSettings.homeScheduleCards[artist.id] || {},
@@ -3043,46 +3044,11 @@ home = function () {
 };
 
 function pageContentAdmin() {
-  ensureHomePageSettings();
-  const sections = db.siteSettings.homeSections;
-  const hero = db.siteSettings;
-  const heroSection = sections.find((section) => section.id === "hero");
-  app.innerHTML = `<div class="admin"><div class="admin-shell">${adminSidebarMarkup("#home", "← ดูหน้าบ้าน")}<main class="admin-main"><div class="admin-top"><div><small style="color:var(--muted)">HOME PAGE BUILDER</small><h1>จัดการข้อความและลำดับหน้าแรก</h1></div><a class="btn" href="#home">ดูตัวอย่างหน้าบ้าน </a></div><section class="panel home-setting-panel"><div class="panel-head"><div><small>HOMEPAGE PREVIEW & CONTENT</small><h2>ตัวอย่าง หัวข้อ และคำอธิบายหน้าหลัก</h2></div><div class="home-preview-actions"><button class="btn outline" data-home-action="home-copy">แก้ไขหัวข้อและคำอธิบาย</button><button class="btn" data-home-action="hero-settings">เปลี่ยนรูปหน้าหลัก</button></div></div><div class="homepage-preview"><div class="homepage-preview-copy"><small>${heroSection?.eyebrow || "AUAUSAVE FANBASE"}</small><h3>${(heroSection?.title || "OUR HOUSE.\nOUR STORY.").replace(/\n/g, "<br>")}</h3><p>${heroSection?.description || "บ้านแฟนคลับของอู่อู๋เซฟ"}</p></div><div class="hero-setting-preview">${hero.heroImage ? `<img src="${hero.heroImage}" style="object-fit:${hero.heroFit};object-position:${hero.heroPosition}">` : "<span>ยังไม่ได้อัปโหลดรูป Hero</span>"}</div></div></section><div class="builder-note">ใช้ปุ่มขึ้นลงเพื่อจัดลำดับ ส่วนที่ซ่อนไว้จะไม่ปรากฏบนหน้าบ้าน</div><section class="section-builder-list">${sections.map((s, i) => `<article class="builder-item ${s.visible === false ? "is-hidden" : ""}"><div class="builder-order"><button data-home-action="move" data-index="${i}" data-direction="-1" ${i === 0 ? "disabled" : ""}>↑</button><span>${String(i + 1).padStart(2, "0")}</span><button data-home-action="move" data-index="${i}" data-direction="1" ${i === sections.length - 1 ? "disabled" : ""}>↓</button></div><div class="builder-content"><small>${s.id.toUpperCase()}</small><h3>${s.title.replace(/\n/g, " / ")}</h3><p>${s.description || "ไม่มีคำอธิบาย"}</p></div><div class="builder-actions"><button class="visibility-btn" data-home-action="toggle" data-section-id="${s.id}">${s.visible === false ? "○ ซ่อนอยู่" : "● แสดงอยู่"}</button><button class="btn outline" data-home-action="edit" data-section-id="${s.id}">แก้ไขข้อความ</button></div></article>`).join("")}</section></main></div></div>`;
-  app.querySelector('[data-home-action="edit"][data-section-id="hero"]')?.remove();
-  app.querySelectorAll("[data-home-action]").forEach((button) =>
-    button.addEventListener("click", () => {
-      const action = button.dataset.homeAction;
-      if (action === "move")
-        moveHomeSection(Number(button.dataset.index), Number(button.dataset.direction));
-      if (action === "toggle") toggleHomeSection(button.dataset.sectionId);
-      if (action === "edit") editHomeSection(button.dataset.sectionId);
-      if (action === "home-copy") openPageTextEditor("home", "th");
-      if (action === "hero-settings") openHomeSettings();
-    }),
-  );
-  document
-    .querySelector(".builder-note")
-    ?.insertAdjacentHTML("beforebegin", renderHomeCardSettings());
-  if (!["preview", "cards", "order"].includes(homeBuilderTab)) homeBuilderTab = "preview";
-  document
-    .querySelector(".admin-top")
-    ?.insertAdjacentHTML(
-      "afterend",
-      `<nav class="home-builder-tabs" aria-label="เมนูจัดหน้าแรก"><button class="${homeBuilderTab === "preview" ? "active" : ""}" onclick="homeBuilderTab='preview';pageContentAdmin()">ตัวอย่างและข้อความหลัก</button><button class="${homeBuilderTab === "cards" ? "active" : ""}" onclick="homeBuilderTab='cards';pageContentAdmin()">ข้อความในการ์ด</button><button class="${homeBuilderTab === "order" ? "active" : ""}" onclick="homeBuilderTab='order';pageContentAdmin()">จัดลำดับ</button></nav>`,
-    );
-  const homeBuilderPanels = {
-    preview: [document.querySelector(".home-setting-panel")],
-    cards: [document.querySelector(".home-card-settings")],
-    order: [
-      document.querySelector(".builder-note"),
-      document.querySelector(".section-builder-list"),
-    ],
-  };
-  Object.entries(homeBuilderPanels).forEach(([tab, panels]) =>
-    panels.forEach((panel) => {
-      if (panel) panel.style.display = tab === homeBuilderTab ? "" : "none";
-    }),
-  );
+  app.innerHTML = `<div class="admin"><div class="admin-shell">${adminSidebarMarkup("#home", "← ดูหน้าบ้าน")}<main class="admin-main admin-homepage">
+    <header class="admin-top home-builder-head"><div><small>HOME PAGE BUILDER</small><h1>จัดการข้อความและลำดับหน้าแรก</h1></div><a class="btn" href="#home">ดูตัวอย่างหน้าบ้าน</a></header>
+    <div class="home-builder-row home-builder-row--order">${renderHomepageOrderEditor()}${window.HomepageManagement?.renderOrder?.() || ""}</div>
+    <div class="home-builder-row home-builder-row--content">${homeBannerAdminPanel()}${renderHomepageFrontScopeEditor()}</div>
+  </main></div></div>`;
 }
 function renderHomeCardSettings() {
   ensureLocalizationSettings();
@@ -5174,39 +5140,28 @@ function renderHomepageLiveEditor() {
 function renderHomepageOrderEditor() {
   ensureHomePageSettings();
   const sections = db.siteSettings.homeSections;
-  return `<section class="panel homepage-order-editor"><div class="panel-head"><div><small>HOMEPAGE ORDER</small><h2>จัดลำดับหน้าแรก</h2><p class="master-note">ลากกล่องหรือใช้ปุ่มขึ้น–ลงเพื่อเรียงลำดับการแสดงผลบนหน้าบ้าน</p></div></div><div class="section-builder-list draggable-home-sections">${sections.map((s, i) => `<article draggable="${homepageOrderSaving ? "false" : "true"}" ondragstart="homeSectionDragStart(event,${i})" ondragover="event.preventDefault()" ondrop="homeSectionDrop(event,${i})" class="builder-item ${s.visible === false ? "is-hidden" : ""}"><div class="builder-order"><button type="button" aria-label="เลื่อน ${escapePageText(homeSectionLabel(s.id))} ขึ้น" onclick="moveHomepageSection(${i},-1)" ${homepageOrderSaving || i === 0 ? "disabled" : ""}>↑</button><span>${String(i + 1).padStart(2, "0")}</span><button type="button" aria-label="เลื่อน ${escapePageText(homeSectionLabel(s.id))} ลง" onclick="moveHomepageSection(${i},1)" ${homepageOrderSaving || i === sections.length - 1 ? "disabled" : ""}>↓</button></div><div class="builder-content"><small>${escapePageText(homeSectionLabel(s.id))}</small><h3>${escapePageText(s.id === "fanbaseSocials" ? "Fanbase Socials" : String(s.title || "").replace(/\n/g, " / "))}</h3><p>${escapePageText(s.id === "fanbaseSocials" ? "จัดการเนื้อหาและลิงก์จากเมนู Fanbase Socials" : s.description || "ไม่มีคำอธิบาย")}</p></div><div class="builder-actions"><button class="visibility-btn" onclick="toggleHomeSection('${s.id}')">${s.visible === false ? "○ ซ่อนอยู่" : "● แสดงอยู่"}</button>${s.id === "fanbaseSocials" ? "" : `<button class="btn outline" onclick="editHomeSection('${s.id}')">แก้ไขข้อความ</button>`}</div></article>`).join("")}</div></section>`;
+  const items = sections.map((section, index) => {
+    const label = escapePageText(homeSectionLabel(section.id));
+    const arrows = [-1, 1].map(direction => {
+      const up = direction < 0;
+      const atEdge = up ? index === 0 : index === sections.length - 1;
+      const disabled = homepageOrderSaving || atEdge;
+      const action = `เลื่อน ${label} ${up ? "ขึ้น" : "ลง"}`;
+      const title = atEdge ? (up ? "อยู่ลำดับแรกแล้ว" : "อยู่ลำดับสุดท้ายแล้ว") : action;
+      return `<button type="button" aria-label="${action}" title="${title}" aria-disabled="${disabled}" onclick="moveHomepageSection(${index},${direction})" ${disabled ? "disabled" : ""}>${up ? "↑" : "↓"}</button>`;
+    }).join("");
+    const fanbase = section.id === "fanbaseSocials";
+    return `<article draggable="${homepageOrderSaving ? "false" : "true"}" ondragstart="homeSectionDragStart(event,${index})" ondragover="event.preventDefault()" ondrop="homeSectionDrop(event,${index})" class="builder-item ${section.visible === false ? "is-hidden" : ""}">
+      <span class="home-builder-position"><span aria-hidden="true">⠿</span>${String(index + 1).padStart(2, "0")}</span>
+      <div class="builder-content"><small>${label}</small><h3>${escapePageText(fanbase ? "Fanbase Socials" : String(section.title || "").replace(/\n/g, " / "))}</h3><p>${escapePageText(fanbase ? "จัดการเนื้อหาและลิงก์จากเมนู Fanbase Socials" : section.description || "ไม่มีคำอธิบาย")}</p></div>
+      <div class="builder-actions"><button type="button" class="visibility-btn" onclick="toggleHomeSection('${section.id}')"><span>${section.visible === false ? "○ ซ่อนอยู่" : "● แสดงอยู่"}</span></button>
+        ${fanbase ? "" : `<button type="button" class="btn outline" onclick="editHomeSection('${section.id}')">แก้ไขข้อความ</button>`}
+        <div class="home-section-arrows">${arrows}</div>
+      </div>
+    </article>`;
+  }).join("");
+  return `<section class="panel homepage-order-editor"><div class="panel-head"><div><small>HOMEPAGE ORDER</small><h2>จัดลำดับหน้าแรก</h2><p class="master-note">ลากกล่องหรือใช้ปุ่มขึ้น–ลงเพื่อเรียงลำดับการแสดงผลบนหน้าบ้าน</p></div></div><div class="section-builder-list draggable-home-sections">${items}</div></section>`;
 }
-const pageContentAdminBeforeHomepageRefresh = pageContentAdmin;
-pageContentAdmin = function () {
-  const requestedHomeBuilderTab = homeBuilderTab;
-  if (requestedHomeBuilderTab === "content") homeBuilderTab = "preview";
-  pageContentAdminBeforeHomepageRefresh();
-  if (!adminAuthenticated || adminTab !== "pagecontent") return;
-  homeBuilderTab =
-    requestedHomeBuilderTab === "content"
-      ? "content"
-      : requestedHomeBuilderTab === "order"
-        ? "order"
-        : "order";
-  const oldTabs = document.querySelector(".home-builder-tabs");
-  oldTabs?.remove();
-  document
-    .querySelector(".admin-top")
-    ?.insertAdjacentHTML(
-      "afterend",
-      `<nav class="home-builder-tabs" aria-label="เมนูจัดหน้าแรก"><button class="${homeBuilderTab === "order" ? "active" : ""}" onclick="homeBuilderTab='order';pageContentAdmin()">จัดลำดับ</button><button class="${homeBuilderTab === "content" ? "active" : ""}" onclick="homeBuilderTab='content';pageContentAdmin()">แก้ไขหน้าแรก</button></nav>`,
-    );
-  document.querySelector(".home-setting-panel")?.remove();
-  document.querySelector(".home-card-settings")?.remove();
-  document.querySelector(".builder-note")?.remove();
-  document.querySelector(".section-builder-list")?.remove();
-  const main = document.querySelector(".admin-main");
-  main?.insertAdjacentHTML(
-    "beforeend",
-    homeBuilderTab === "order" ? renderHomepageOrderEditor() : renderHomepageLiveEditor(),
-  );
-  applyHeroOverlaySettings();
-};
 function ensureHomepageArtistCards() {
   ensureHomePageSettings();
   db.siteSettings.homeArtistCards ||= {};
@@ -5290,16 +5245,6 @@ function renderHomepageArtistLiveEditor() {
     })
     .join("")}</div></section>`;
 }
-const pageContentAdminBeforeArtistHomepageControls = pageContentAdmin;
-pageContentAdmin = function () {
-  pageContentAdminBeforeArtistHomepageControls();
-  if (!adminAuthenticated || adminTab !== "pagecontent") return;
-  const main = document.querySelector(".admin-main");
-  if (homeBuilderTab === "order")
-    main?.insertAdjacentHTML("beforeend", renderHomepageArtistOrderEditor());
-  if (homeBuilderTab === "content")
-    main?.insertAdjacentHTML("beforeend", renderHomepageArtistLiveEditor());
-};
 function eventArtistIds(item) {
   let ids = Array.isArray(item?.artistIds) ? item.artistIds : [];
   if (!ids.length && typeof item?.artistIds === "string" && item.artistIds.trim().startsWith("[")) {
@@ -5544,7 +5489,17 @@ function renderHomepageFrontScopeEditor() {
           `<label><input type="checkbox" name="${name}" value="${artist.id}" ${selectedIds(selected).includes(canonicalArtistId(artist.id)) ? "checked" : ""}><span>${escapePageText(sameArtistId(artist.id, "duo") ? "#AUAUSAVE" : artist.name)}</span></label>`,
       )
       .join("");
-  return `<section class="panel homepage-front-scope-editor"><div class="panel-head"><div><small>FRONT PAGE DISPLAY</small><h2>เลือกศิลปินที่จะแสดงบนหน้าบ้าน</h2><p class="master-note">ใช้กำหนดเฉพาะส่วน Timeline และ Presenters บนหน้าแรก โดยไม่ลบข้อมูลจริงในระบบ</p></div></div><form onsubmit="saveHomepageFrontScope(event)"><div class="homepage-scope-grid"><div class="multi-artist-picker"><p>Timeline บนหน้าแรก</p>${checkbox("homeTimelineArtistIds", db.siteSettings.homeTimelineArtistIds)}</div><div class="multi-artist-picker"><p>Presenters บนหน้าแรก</p>${checkbox("homePresenterArtistIds", db.siteSettings.homePresenterArtistIds)}</div></div><div class="form-actions"><button class="btn" type="submit">บันทึกการแสดงผลหน้าบ้าน</button></div></form></section>`;
+  const sets = [
+    ["timeline", "Timeline บนหน้าแรก", "homeTimelineArtistIds"],
+    ["presenters", "Presenters บนหน้าแรก", "homePresenterArtistIds"],
+  ];
+  return `<section class="panel homepage-front-scope-editor"><div class="panel-head"><div><small>FRONT PAGE DISPLAY</small><h2>เลือกศิลปินที่จะแสดงบนหน้าบ้าน</h2><p class="master-note">ใช้กำหนดเฉพาะส่วน Timeline และ Presenters บนหน้าแรก โดยไม่ลบข้อมูลจริงในระบบ</p></div></div>
+    <form onsubmit="saveHomepageFrontScope(event)"><div class="homepage-scope-grid">${sets.map(([key, label, field]) => `
+      <div class="multi-artist-picker home-scope-row" role="group" aria-labelledby="home-scope-${key}">
+        <p class="home-scope-title" id="home-scope-${key}">${label} <span aria-hidden="true">*</span></p>
+        <div class="home-scope-options">${checkbox(field, db.siteSettings[field])}</div>
+      </div>`).join("")}</div>
+    <div class="form-actions"><button class="btn" type="submit">บันทึกการแสดงผลหน้าบ้าน</button></div></form></section>`;
 }
 function saveHomepageFrontScope(event) {
   event.preventDefault();
@@ -5619,16 +5574,6 @@ function homePresenterSection() {
     db.siteSettings.homeSections?.find((section) => section.id === "presenters") || {};
   return `<section class="section presenter-home"><div class="container"><div class="section-head"><div><span class="eyebrow">${escapePageText(settings.eyebrow || "")}</span><h2>${escapePageText(settings.title || "Our Presenters").replace(/\n/g, "<br>")}</h2>${settings.description ? `<p>${escapePageText(settings.description)}</p>` : ""}</div><a class="btn outline" href="#presenters">View all </a></div>${presenterCards(items)}</div></section>`;
 }
-const pageContentAdminBeforeFrontDisplaySettings = pageContentAdmin;
-pageContentAdmin = function () {
-  pageContentAdminBeforeFrontDisplaySettings();
-  if (!adminAuthenticated || adminTab !== "pagecontent") return;
-  const main = document.querySelector(".admin-main");
-  if (homeBuilderTab === "order")
-    main?.insertAdjacentHTML("beforeend", renderHomepageScheduleOrderEditor());
-  if (homeBuilderTab === "content")
-    main?.insertAdjacentHTML("beforeend", renderHomepageFrontScopeEditor());
-};
 const homeBeforeFrontDisplaySettings = home;
 home = function () {
   homeBeforeFrontDisplaySettings();
@@ -5791,7 +5736,23 @@ function renderHomeBanner() {
 }
 function homeBannerAdminPanel() {
   const items = ensureHomeBanners();
-  return `<section class="panel home-banner-admin"><div class="panel-head"><div><small>MEDIA BANNER · 1920 × 1080 PX</small><h2>แบนเนอร์รูปและวิดีโอ</h2><p class="master-note">ส่วนนี้แยกจาก Hero เดิม แนะนำไฟล์อัตราส่วน 16:9 ขนาด 1920 × 1080 พิกเซล</p></div><label class="btn">+ เพิ่มรูปหรือคลิป<input type="file" accept="image/*,video/mp4,video/webm" multiple hidden onchange="addHomeBannerFiles(this)"></label></div><div class="home-banner-admin-list">${items.length ? items.map((item, index) => `<article><div class="home-banner-admin-thumb">${item.type === "video" ? `<video src="${escapePageText(item.src)}" muted></video>` : `<img src="${escapePageText(item.src)}" alt="">`}<span>${item.type === "video" ? "VIDEO" : "IMAGE"}</span></div><div><b>Banner ${String(index + 1).padStart(2, "0")}</b>${item.type === "image" ? `<label>แสดง <input type="number" min="2" max="60" value="${Number(item.duration) || 5}" onchange="setHomeBannerDuration('${item.id}',this.value)"> วินาที</label>` : "<small>เปลี่ยนอัตโนมัติเมื่อคลิปจบ</small>"}<label class="home-banner-link-field">ลิงก์เมื่อคลิก<input class="home-banner-link-input" type="text" value="${escapePageText(item.link || "")}" placeholder="https://... หรือ #/AUAU" onchange="setHomeBannerLink('${item.id}',this.value)"></label></div><div class="actions"><button class="btn outline" onclick="moveHomeBanner('${item.id}',-1)" ${index === 0 ? "disabled" : ""}>↑</button><button class="btn outline" onclick="moveHomeBanner('${item.id}',1)" ${index === items.length - 1 ? "disabled" : ""}>↓</button><button class="btn danger" onclick="removeHomeBanner('${item.id}')">ลบ</button></div></article>`).join("") : '<div class="empty">ยังไม่มี Banner — เพิ่มรูปหรือคลิปขนาด 1920 × 1080 ได้จากปุ่มด้านบน</div>'}</div></section>`;
+  const rows = items.map((item, index) => {
+    const label = `Banner ${String(index + 1).padStart(2, "0")}`;
+    const arrows = [-1, 1].map(direction => {
+      const up = direction < 0;
+      const atEdge = up ? index === 0 : index === items.length - 1;
+      const action = `เลื่อน ${label} ${up ? "ขึ้น" : "ลง"}`;
+      const title = atEdge ? (up ? "อยู่ลำดับแรกแล้ว" : "อยู่ลำดับสุดท้ายแล้ว") : action;
+      return `<button type="button" class="btn outline home-banner-arrow-button" aria-label="${action}" title="${title}" aria-disabled="${atEdge}" onclick="moveHomeBanner('${item.id}',${direction})" ${atEdge ? "disabled" : ""}>${up ? "↑" : "↓"}</button>`;
+    }).join("");
+    return `<article><div class="home-banner-admin-thumb">${item.type === "video" ? `<video src="${escapePageText(item.src)}" muted></video>` : `<img src="${escapePageText(item.src)}" alt="">`}</div>
+      <div class="home-banner-details"><div class="home-banner-meta"><b>${label}</b><span class="home-banner-type">${item.type === "video" ? "VIDEO" : "IMAGE"}</span>
+        ${item.type === "image" ? `<label>แสดง <input type="number" min="2" max="60" value="${Number(item.duration) || 5}" onchange="setHomeBannerDuration('${item.id}',this.value)"> วินาที</label>` : "<small>เปลี่ยนอัตโนมัติเมื่อคลิปจบ</small>"}</div>
+        <label class="home-banner-link-field">ลิงก์เมื่อคลิก<input class="home-banner-link-input" type="text" value="${escapePageText(item.link || "")}" placeholder="https://... หรือ #/AUAU" onchange="setHomeBannerLink('${item.id}',this.value)"></label>
+      </div><div class="actions">${arrows}<button type="button" class="btn danger" onclick="removeHomeBanner('${item.id}')">ลบ</button></div>
+    </article>`;
+  }).join("");
+  return `<section class="panel home-banner-admin"><div class="panel-head"><div><small>MEDIA BANNER · 1600 × 400 PX</small><h2>แบนเนอร์รูปและวิดีโอ</h2><p class="master-note">ส่วนนี้แยกจาก Hero เดิม แนะนำไฟล์อัตราส่วน 4:1 ขนาด 1600 × 400 พิกเซล</p></div><label class="btn home-banner-upload">+ เพิ่มรูปหรือคลิป<input type="file" accept="image/*,video/mp4,video/webm" multiple onchange="addHomeBannerFiles(this)"></label></div><div class="home-banner-admin-list">${rows || '<div class="empty">ยังไม่มี Banner — เพิ่มรูปหรือคลิปขนาด 1600 × 400 ได้จากปุ่มด้านบน</div>'}</div></section>`;
 }
 function addHomeBannerFiles(input) {
   const files = [...input.files];
@@ -5858,28 +5819,6 @@ const homeBeforeMediaBanner = home;
 home = function () {
   homeBeforeMediaBanner();
   renderHomeBanner();
-};
-const pageContentAdminBeforeMediaBanner = pageContentAdmin;
-pageContentAdmin = function () {
-  pageContentAdminBeforeMediaBanner();
-  if (!adminAuthenticated || adminTab !== "pagecontent" || homeBuilderTab !== "content") return;
-  document
-    .querySelector(".homepage-live-editor")
-    ?.insertAdjacentHTML("afterend", homeBannerAdminPanel());
-};
-const pageContentAdminBeforeWideBannerLabel = pageContentAdmin;
-pageContentAdmin = function () {
-  pageContentAdminBeforeWideBannerLabel();
-  const panel = document.querySelector(".home-banner-admin");
-  if (!panel) return;
-  const label = panel.querySelector(".panel-head small"),
-    note = panel.querySelector(".master-note"),
-    empty = panel.querySelector(".empty");
-  if (label) label.textContent = "MEDIA BANNER · 1600 × 400 PX";
-  if (note)
-    note.textContent = "ส่วนนี้แยกจาก Hero เดิม แนะนำไฟล์อัตราส่วน 4:1 ขนาด 1600 × 400 พิกเซล";
-  if (empty)
-    empty.textContent = "ยังไม่มี Banner — เพิ่มรูปหรือคลิปขนาด 1600 × 400 ได้จากปุ่มด้านบน";
 };
 /* Artist directory and per-artist page builder. */
 let artistManagerArtistId = "";
@@ -8885,7 +8824,7 @@ homeScheduleSection = function () {
     title =
       db.siteSettings.homeSections.find((section) => section.id === "schedule")?.title ||
       "This Month Schedule";
-  const cards = homepageScheduleArtists()
+  const cards = homepageOrderedArtists()
     .map(
       (artist, index) =>
         `<article class="schedule-card ${artistScheduleCardClass(artist.id, index)}"><div class="schedule-card-head" style="background:${artistDisplayColor(artist.id, index)};color:#fff"><h3>${escapePageText(artist.name)}</h3></div>${compactSchedule(monthly.filter((event) => itemMatchesArtist(event, artist.id)))}</article>`,
@@ -9620,11 +9559,6 @@ artistDirectoryAdmin = function () {
   tools.insertAdjacentElement("beforebegin", panel);
 };
 
-const pageContentAdminBeforeScheduleMove = pageContentAdmin;
-pageContentAdmin = function () {
-  pageContentAdminBeforeScheduleMove();
-  document.querySelectorAll(".homepage-schedule-order-editor").forEach((panel) => panel.remove());
-};
 
 ensureHomePageSettings();
 
@@ -9707,7 +9641,7 @@ function unifiedScheduleEventRow(event, artistIndex) {
 function unifiedHomeScheduleSection() {
   const today = homeScheduleBangkokDate();
   const groups = homeScheduleGroups(publicOrderedEvents(), today);
-  const artists = homepageScheduleArtists();
+  const artists = homepageOrderedArtists();
   const artistIndex = new Map(
     artists.map((artist, index) => [canonicalArtistId(artist.id), index]),
   );

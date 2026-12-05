@@ -477,7 +477,12 @@
         (section) => section?.id !== "hero",
       );
     if (legacyFreeSettings.pageContent) delete legacyFreeSettings.pageContent.home;
-    const mergedSettings = mergeSettings(legacyFreeSettings, database.siteSettings || {});
+    const localSettings = { ...database.siteSettings };
+    // The ordering control owns these fields. Keep stale admin tabs from overwriting them.
+    for (const key of ["homeArtistOrder", "homeScheduleOrder"]) {
+      if (Object.hasOwn(legacyFreeSettings, key)) delete localSettings[key];
+    }
+    const mergedSettings = mergeSettings(legacyFreeSettings, localSettings);
     const { error: settingsError } = await client
       .from("site_settings")
       .upsert({ id: "homepage", settings: mergedSettings }, { onConflict: "id" });
@@ -574,6 +579,13 @@
     knownIds.events = new Set([...(knownIds.events || []), data.id]);
     return mapFromDb.events(data);
   }
+  async function saveHomepageArtistOrder(ids) {
+    const { data, error } = await client.rpc("set_homepage_artist_order", { order_ids: ids });
+    if (error) throw error;
+    if (!Array.isArray(data) || data.join() !== ids.join()) throw new Error("Homepage order could not be saved");
+    return true;
+  }
+
   window.auausaveDB = {
     client,
     load,
@@ -587,5 +599,6 @@
     upsertAwardSectionAssignments,
     saveEventOrder,
     saveReferencedEvent,
+    saveHomepageArtistOrder: ids => window.queueDatabaseWrite(() => saveHomepageArtistOrder(ids)),
   };
 })();
