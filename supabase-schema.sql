@@ -71,6 +71,7 @@ alter table public.awards add column if not exists award_day integer check (awar
 alter table public.awards add column if not exists award_month integer check (award_month between 1 and 12);
 alter table public.awards add column if not exists display_order integer not null default 0;
 alter table public.awards add column if not exists image_url text;
+alter table public.awards add column if not exists subtitle text;
 
 insert into public.award_sections(id,name,slug,parent_id,display_order,active) values
  ('award-section-auausave','AUAUSAVE','auausave',null,1,true),

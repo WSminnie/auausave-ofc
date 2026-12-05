@@ -175,6 +175,7 @@
       day: String(r.award_day || ""),
       month: String(r.award_month || ""),
       title: r.title,
+      subtitle: r.subtitle ?? null,
       org: r.organization,
       source: r.source_url || "",
       image: r.image_url || "",
@@ -270,6 +271,7 @@
       award_day: Number(r.day) || null,
       award_month: Number(r.month) || null,
       title: r.title,
+      subtitle: r.subtitle?.trim() || null,
       organization: r.org,
       source_url: r.source || null,
       image_url: r.image || null,
@@ -401,11 +403,17 @@
       const savedSocials = table === "artists"
         ? new Map((existing || []).map(row => [row.id, row.social_links]))
         : null;
+      const savedAwardSubtitles = table === "awards"
+        ? new Map((existing || []).map(row => [row.id, row.subtitle]))
+        : null;
       const prepared = await Promise.all(
         database[table].map(async (record) => {
           const copy = { ...record };
           const existingLinks = savedSocials?.get(record.id);
           if (Array.isArray(existingLinks)) copy.socialLinks = existingLinks;
+          if (savedAwardSubtitles && copy.subtitle === undefined) {
+            copy.subtitle = savedAwardSubtitles.get(record.id);
+          }
           for (const field of mediaFields) {
             if (!copy[field] || !String(copy[field]).startsWith("data:")) continue;
             const blob = await (await fetch(copy[field])).blob();

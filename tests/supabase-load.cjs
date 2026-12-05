@@ -36,3 +36,54 @@ for(const key of ['artists','events','awards','presenters','videos','event_types
   const check=assert.rejects(p,new RegExp(key));
   await s.finish(check);
 });
+
+test('award subtitles load, save as trimmed text, clear as null, and survive a legacy snapshot', async()=>{
+  const rows=new Map([
+    ['awards',[{id:'legacy',title:'Old award'},{id:'featured',title:'Award',subtitle:'Existing subtitle'}]],
+    ['site_settings',[{id:'homepage',settings:{}}]],
+  ]);
+  const client={from(table){
+    let predicate=()=>true;
+    let single=false;
+    let result=()=>({data:(rows.get(table)||[]).filter(predicate),error:null});
+    const query={
+      select(){return query},
+      order(){return query},
+      eq(key,value){predicate=row=>row[key]===value;return query},
+      like(key,value){predicate=row=>row[key]?.startsWith(value.slice(0,-1));return query},
+      maybeSingle(){single=true;return query},
+      upsert(values){
+        const current=rows.get(table)||[];
+        for(const value of [].concat(values)){
+          const index=current.findIndex(row=>row.id===value.id);
+          if(index===-1)current.push(value);
+          else current[index]={...current[index],...value};
+        }
+        rows.set(table,current);
+        result=()=>({data:null,error:null});
+        return query;
+      },
+      then(resolve,reject){
+        const value=result();
+        if(single)value.data=value.data[0]??null;
+        return Promise.resolve(value).then(resolve,reject);
+      },
+    };
+    return query;
+  }};
+  const context=vm.createContext({window:{SUPABASE_CONFIG:{url:'test',publishableKey:'test'},supabase:{createClient:()=>client}}});
+  vm.runInContext(source,context);
+  const db=context.window.auausaveDB;
+  const snapshot=await db.load();
+  assert.equal(snapshot.awards[0].subtitle,null);
+  assert.equal(snapshot.awards[1].subtitle,'Existing subtitle');
+  delete snapshot.awards[1].subtitle;
+  snapshot.awards[0].subtitle='  ซีรีส์เรื่อง Mr. Fanboy  ';
+  await db.save(snapshot);
+  assert.equal(rows.get('awards')[0].subtitle,'ซีรีส์เรื่อง Mr. Fanboy');
+  assert.equal(rows.get('awards')[1].subtitle,'Existing subtitle');
+  const reloaded=await db.load();
+  reloaded.awards[0].subtitle=null;
+  await db.save(reloaded);
+  assert.equal(rows.get('awards')[0].subtitle,null);
+});
