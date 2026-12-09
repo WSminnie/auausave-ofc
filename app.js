@@ -1864,15 +1864,6 @@ function syncAdminSidebarLayout() {
     return;
   }
   if (!app.querySelector(".dashboard-main")) closeAdminRangeSheet();
-  // Load navigation and mobile control fonts only while using the admin shell.
-  if (!document.getElementById("admin-sidebar-fonts")) {
-    const fonts = document.createElement("link");
-    fonts.id = "admin-sidebar-fonts";
-    fonts.rel = "stylesheet";
-    fonts.href =
-      "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@600;700&display=swap";
-    document.head.append(fonts);
-  }
   const collapsed = adminSidebarIsCollapsed();
   sidebar.closest(".admin-shell").classList.toggle("sidebar-collapsed", collapsed);
   sidebar.classList.toggle("is-collapsed", collapsed);
@@ -3215,6 +3206,7 @@ admin = function () {
 let adminAuthenticated = false;
 let currentAdminEmail = "";
 let adminAuthRequest = 0;
+
 // Signing in is not enough: the account must be listed in public.admin_users.
 // The database enforces this with RLS; this check only keeps non-admins out of the UI.
 async function verifyAdminAccess() {
@@ -6286,6 +6278,7 @@ async function refreshProjectCardTotal(project) {
         0,
       );
     target.textContent = `฿${new Intl.NumberFormat("th-TH", { maximumFractionDigits: 2 }).format(total)}`;
+    window.ProjectPresentation?.cardTotal(project, total);
   } catch (error) {
     target.textContent = "ยังอัปเดตยอดไม่ได้";
     target.title = error.message || "ตรวจสอบสิทธิ์ Google Sheet";
@@ -6478,11 +6471,13 @@ function projectDonationsFromTable(table) {
 }
 async function refreshProjectDonations(projectId) {
   ensureProjectSettings();
+  const ledgerRoot = document.querySelector("[data-donation-list]");
   const project = db.siteSettings.projects.items.find((item) => item.id === projectId),
     status = document.querySelector("[data-donation-status]");
   if (!project) return;
   try {
     const donations = projectDonationsFromTable(await loadGoogleSheetTable(project.sheetUrl));
+    if (!ledgerRoot?.isConnected) return;
     const submittedTotal = donations.reduce((sum, item) => sum + item.amount, 0),
       openingBalance = Math.max(0, Number(project.openingBalance) || 0),
       closed = project.status === "closed",
@@ -6511,11 +6506,11 @@ async function refreshProjectDonations(projectId) {
     if (anonymousNode) anonymousNode.textContent = `฿${money(summaryAnonymous)}`;
     if (formDonationsNode) formDonationsNode.textContent = `฿${money(submittedTotal)}`;
     const rows = donations
-      .slice(-20)
+      .slice()
       .reverse()
       .map(
         (item) =>
-          `<div><span>${new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(item.date)}</span><time>${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(item.date)}</time><strong>฿${money(item.amount)}</strong></div>`,
+          `<div><span>${new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(item.date)}</span><time>${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(item.date)}</time><strong>฿${money(item.amount)}</strong></div>`,
       );
     if (summaryAnonymous > 0)
       rows.unshift(
@@ -6532,7 +6527,7 @@ async function refreshProjectDonations(projectId) {
     document.querySelector("[data-donation-list]").innerHTML =
       rows.join("") || '<div class="empty">ยังไม่มีรายการ</div>';
     if (status)
-      status.textContent = `อัปเดตจาก Google Sheet · ${new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(new Date())} น.`;
+      status.textContent = `Updated from Google Form · ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date())}`;
   } catch (error) {
     if (status) status.textContent = `เชื่อม Google Sheet ไม่สำเร็จ: ${error.message}`;
   }
@@ -7246,6 +7241,7 @@ function setFoodSupportError(message) {
 }
 async function refreshFoodSupportProject(projectId) {
   ensureProjectSettings();
+  const queueRoot = document.querySelector("[data-food-queue-list]");
   const project = db.siteSettings.projects.items.find((item) => item.id === projectId);
   if (!project) return;
   try {
@@ -7254,6 +7250,7 @@ async function refreshFoodSupportProject(projectId) {
       total = openingBalance + donation.reduce((sum, row) => sum + row.amount, 0),
       money = (value) => new Intl.NumberFormat("th-TH", { maximumFractionDigits: 2 }).format(value),
       updated = `อัปเดตล่าสุด ${new Intl.DateTimeFormat("th-TH", { dateStyle: "short", timeStyle: "short" }).format(new Date())}`;
+    if (!queueRoot?.isConnected) return;
     const foodTotal = document.querySelector("[data-food-total]"),
       donationCount = document.querySelector("[data-food-donation-count]");
     if (foodTotal) foodTotal.textContent = `฿${money(total)}`;
@@ -7281,11 +7278,11 @@ async function refreshFoodSupportProject(projectId) {
           .slice(0, 12)
           .map(
             (row) =>
-              `<div><span>${new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(row.date)}</span><time>${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(row.date)}</time><strong>฿${money(row.amount)}</strong></div>`,
+              `<div><span>${new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(row.date)}</span><time>${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(row.date)}</time><strong>฿${money(row.amount)}</strong></div>`,
           )
           .join("") || '<div class="food-empty">ยังไม่มีรายการโดเนท</div>';
   } catch (error) {
-    setFoodSupportError(`โหลดไม่สำเร็จ: ${error.message}`);
+    if (queueRoot?.isConnected) setFoodSupportError(`โหลดไม่สำเร็จ: ${error.message}`);
   }
 }
 function projectReportUrl(value) {
@@ -7483,8 +7480,8 @@ openProjectForm = function (id = "") {
       .forEach((field) => (field.hidden = !closed));
     const finalInput = form.querySelector('[name="finalDonationAmount"]'),
       closedInput = form.querySelector('[name="closedAt"]');
-    if (finalInput) finalInput.required = closed;
-    if (closedInput) closedInput.required = closed;
+    if (finalInput) finalInput.required = closed && type !== "personalSupportQueue";
+    if (closedInput) closedInput.required = closed && type !== "personalSupportQueue";
   };
   typeSelect.addEventListener("change", syncTypeFields);
   statusSelect?.addEventListener("change", syncTypeFields);
@@ -7507,6 +7504,7 @@ saveProjectForm = async function (event, id = "") {
     toast("Slug นี้ถูกใช้แล้ว");
     return;
   }
+  const queueOnly = form.get("projectType") === "personalSupportQueue";
   const status = String(form.get("status") || "active"),
     finalDonationAmount = status === "closed" ? Number(form.get("finalDonationAmount")) : null,
     closedAt = status === "closed" ? String(form.get("closedAt") || "") : null,
@@ -7522,22 +7520,22 @@ saveProjectForm = async function (event, id = "") {
   const actualExpense = optionalAmount("actualExpense"),
     remainingAmount = optionalAmount("remainingAmount"),
     summaryReportUrl = String(form.get("summaryReportUrl") || "").trim();
-  if ([actualExpense, remainingAmount].some((value) => value !== null && !Number.isFinite(value))) {
+  if (!queueOnly && [actualExpense, remainingAmount].some((value) => value !== null && !Number.isFinite(value))) {
     toast("กรุณากรอกจำนวนเงินให้ถูกต้อง");
     return;
   }
-  if (summaryReportUrl && !projectReportUrl(summaryReportUrl)) {
+  if (!queueOnly && summaryReportUrl && !projectReportUrl(summaryReportUrl)) {
     toast("ลิงก์รายงานต้องขึ้นต้นด้วย https:// หรือ http://");
     return;
   }
   if (
-    status === "closed" &&
+    !queueOnly && status === "closed" &&
     (!Number.isFinite(finalDonationAmount) || finalDonationAmount < 0 || !closedAt)
   ) {
     toast("กรุณากรอก Final Donation Amount และ Closed Date ให้ครบ");
     return;
   }
-  if (status === "closed" && sheetUrl) {
+  if (!queueOnly && status === "closed" && sheetUrl) {
     try {
       const submittedTotal = projectDonationsFromTable(await loadGoogleSheetTable(sheetUrl)).reduce(
         (sum, item) => sum + item.amount,
@@ -7607,11 +7605,12 @@ function openFoodQueueAdmin(projectId) {
     "beforeend",
     `<div class="modal-backdrop" id="modal"><div class="modal project-admin-modal"><div class="modal-head"><div><small>PERSONAL SUPPORT</small><h2>จัดการสถานะคิว</h2></div><button class="close" onclick="closeModal()">×</button></div><div class="food-admin-queue" data-food-admin-list><div class="empty">กำลัง sync ข้อมูลจาก Google Sheet...</div></div></div></div>`,
   );
+  const queueAdminList = document.querySelector("[data-food-admin-list]");
   loadFoodSupportTable(project)
     .then((table) => {
       const { personal } = foodSupportRows(table, project),
-        list = document.querySelector("[data-food-admin-list]");
-      if (!list) return;
+        list = queueAdminList;
+      if (!list?.isConnected) return;
       list.innerHTML =
         personal
           .map(
@@ -7619,7 +7618,7 @@ function openFoodQueueAdmin(projectId) {
               `<div><b>#${escapePageText(row.queue)}</b><span>${escapePageText(row.xAccount)}</span><select data-food-queue-key="${escapePageText(row.key)}">${["ลงทะเบียนแล้ว", "กำลังตรวจสอบ", "ยืนยันคิวแล้ว", "ดำเนินการเรียบร้อย", "ไม่สะดวกจัดส่ง", "ยกเลิก"].map((status) => `<option ${status === normalizeFoodStatus(row.status) ? "selected" : ""}>${status}</option>`).join("")}</select></div>`,
           )
           .join("") || '<div class="empty">ยังไม่มีผู้ลงทะเบียนคิว</div>';
-      // Sheet keys are data, never executable handler source.
+      // Pass the key as data, never as JavaScript source (it comes from Google Sheet).
       list.querySelectorAll("select[data-food-queue-key]").forEach((select) => {
         select.addEventListener("change", () =>
           saveFoodQueueStatus(project.id, select.dataset.foodQueueKey, select.value),
@@ -7627,8 +7626,8 @@ function openFoodQueueAdmin(projectId) {
       });
     })
     .catch((error) => {
-      const list = document.querySelector("[data-food-admin-list]");
-      if (list)
+      const list = queueAdminList;
+      if (list?.isConnected)
         list.innerHTML = `<div class="empty">Sync ไม่สำเร็จ: ${escapePageText(error.message)}</div>`;
     });
 }
@@ -8402,6 +8401,7 @@ homeTimelineSection = function (...args) {
   return deferContentImages(homeTimelineSectionBeforeDeferredImages(...args));
 };
 
+window.installProjectPresentation?.();
 router();
 hydrateFromSupabase();
 

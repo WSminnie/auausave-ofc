@@ -648,3 +648,22 @@
     padding-top: 28px;
   }
 }
+
+/* Awards tabs: presentation only; existing section labels and filtering stay intact. */
+main:has([data-award-browser])>.page-hero{padding-bottom:0}
+main:has([data-award-browser])>.page-hero p{margin-bottom:0}
+main:has([data-award-browser])>.section{padding-top:28px!important}
+[data-award-browser]>.award-main-filters{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;padding:0;margin:0 0 32px;border:0;border-bottom:1px solid #E2D9D3}
+[data-award-browser]>.award-main-filters:has(+.award-sub-filters){margin-bottom:16px}
+[data-award-browser]>.award-main-filters>.chip{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:48px;min-height:48px;padding:0 18px;background:transparent;border:0;border-radius:0;box-shadow:none;font-size:15px;font-weight:700;letter-spacing:normal;color:#6B645C;white-space:nowrap;transition:color .15s}
+[data-award-browser]>.award-main-filters>.chip.active{color:#1C1B1B;box-shadow:inset 0 -3px 0 #1C1B1B}
+[data-award-browser]>.award-main-filters>.chip:not(.active):hover{color:#1C1B1B}
+[data-award-browser]>.award-sub-filters{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;margin:0 0 32px;padding:0;border:0}
+[data-award-browser]>.award-sub-filters>.chip{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:32px;min-height:32px;padding:0 14px;border:1px solid #E2D9D3;border-radius:999px;background:transparent;color:#6B645C;font-size:12px;font-weight:700;letter-spacing:.04em;white-space:nowrap;box-shadow:none;transition:background-color .15s,color .15s,border-color .15s}
+[data-award-browser]>.award-sub-filters>.chip.active{background:#1C1B1B;border-color:#1C1B1B;color:#FFFFFF}
+[data-award-browser]>.award-sub-filters>.chip:not(.active):hover{border-color:#1C1B1B;color:#1C1B1B}
+[data-award-browser]>.award-list-grid{margin-top:0}
+@media(max-width:639px){
+ main:has([data-award-browser])>.section{padding-top:20px!important}
+ [data-award-browser]>.award-main-filters>.chip{padding-inline:9px;font-size:13px}
+}

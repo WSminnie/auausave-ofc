@@ -10,7 +10,7 @@ const completed={id:'complete',slug:'complete',title_en:'Completed Series',title
 const ongoing={...completed,id:'ongoing',slug:'ongoing',title_en:'Ongoing Series',theme_bg:'#221833',theme_accent:'#E8D49B',episodes:completed.episodes.slice(0,2)};
 const empty={id:'empty',slug:'empty',title_en:'Coming Soon',status:'UPCOMING',visible:true,episodes:[],media:[],appearances:[],moments:[],cast:[],links:[]};
 const records=[completed,ongoing,empty];
-let html=read('index.html').replace(/<script src="(?:https:\/\/cdn.jsdelivr.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"><\/script>/g,'');
+let html=read('index.html').replace(/<script src="(?:https:\/\/cdn.jsdelivr.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"[^>]*><\/script>/g,'');
 html=html.replace('<script src="app.js',`<script>window.__seriesRecords=${JSON.stringify(records)};SeriesFeature.api={list:async()=>window.__seriesRecords,detail:async slug=>{if(window.__seriesDelay)await new Promise(resolve=>setTimeout(resolve,window.__seriesDelay));return window.__seriesRecords.find(r=>r.slug===slug);},related:async(table,field,id)=>{const item=window.__seriesRecords.find(r=>r.id===id);return table==='series_cast'?item.cast:table==='series_links'?item.links:[];},save:async(kind,record,related)=>{window.__lastSeriesSave={kind,record,related};Object.assign(window.__seriesRecords.find(r=>r.id===record.id),record,related);}};</script><script src="app.js`);
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH || 'C:/Users/warintorn.sak/AppData/Local/Google/Chrome/Application/chrome.exe',headless:true});
 try{

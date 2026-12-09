@@ -8,7 +8,7 @@ const completed={id:'desktop-completed',slug:'desktop-completed',title_en:'Compl
 const ongoing={...completed,id:'desktop-ongoing',slug:'desktop-ongoing',title_en:'Ongoing Series',status:'ON AIR',theme_bg:'#1F4B47',theme_accent:'#FFE14D',show_broadcast_info:false,episodes:completed.episodes.slice(0,2)};
 const fallback={...completed,id:'desktop-fallback',slug:'desktop-fallback',title_en:'Fallback Series',theme_bg:null,theme_accent:null,genre:null,episodes:[],media:[],cast:[],description:''};
 const data=[completed,ongoing,fallback];
-let html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8').replace(/<script src="(?:https:\/\/cdn.jsdelivr.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"><\/script>/g,'');
+let html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8').replace(/<script src="(?:https:\/\/cdn.jsdelivr.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"[^>]*><\/script>/g,'');
 html=html.replace('<script src="app.js',`<script>window.__desktopData=${JSON.stringify(data)};window.__detailCalls=0;SeriesFeature.api={list:async()=>window.__desktopData,detail:async slug=>{window.__detailCalls++;return window.__desktopData.find(r=>r.slug===slug);}};</script><script src="app.js`);
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Users/warintorn.sak/AppData/Local/Google/Chrome/Application/chrome.exe',headless:true});
 try{

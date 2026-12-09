@@ -11,7 +11,7 @@
 }
 
 .as-heading { margin: 0 0 23px; }
-.as-heading h2 { font: 600 22px/1.35 Prompt, sans-serif; margin: 0 0 4px; }
+.as-heading h2 { font: 600 22px/1.35 var(--font-sans); margin: 0 0 4px; }
 .as-heading p, .as-feedback p { margin: 0; color: var(--as-muted); font-size: 14px; }
 .as-feedback { display: flex; align-items: center; gap: 12px; }
 .as-feedback:has(p:not(:empty)) { margin-bottom: 12px; }
@@ -75,7 +75,7 @@
 .artist-manager .as-socials .as-remove, .artist-manager .as-socials .as-remove:not(:disabled):hover { background: var(--as-danger); }
 .as-editing { border-color: var(--as-ink); padding: 14px; }
 .as-edit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.as-edit-head h3 { min-width: 0; flex: 1; margin: 0; font: 600 16px/1.4 Prompt, sans-serif; overflow-wrap: anywhere; }
+.as-edit-head h3 { min-width: 0; flex: 1; margin: 0; font: 600 16px/1.4 var(--font-sans); overflow-wrap: anywhere; }
 .as-fields { display: grid; grid-template-columns: 1fr 1fr 1.4fr .85fr; gap: 10px; }
 .as-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #4b4740; min-width: 0; }
 .as-fields select, .as-fields input { width: 100%; min-width: 0; padding: 7px 10px; }

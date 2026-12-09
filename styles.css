@@ -1,4 +1,5 @@
 :root {
+  --font-sans: "DM Sans", "Noto Sans Thai", sans-serif;
   --ink: #171717;
   --muted: #747474;
   --paper: #f7f5f0;
@@ -24,7 +25,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: "DM Sans", "Noto Sans Thai", sans-serif;
+  font-family: var(--font-sans);
 }
 button,
 input,
@@ -5848,7 +5849,7 @@ img {
 }
 .bulk-event-textarea {
   min-height: 260px !important;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-sans);
   font-size: 12px;
   white-space: pre;
   overflow: auto;
@@ -13280,11 +13281,17 @@ main:has(> .home-media-banner) > .home-media-banner {
   }
 }
 
-/* One continuous, static ambient canvas across public pages. */
+/* Shared Pearl canvas: color fades into ivory and scrolls with the document. */
 body {
-  background: linear-gradient(45deg, #f7f5f0 30%, #f4e6e6 70%, #e6f0f2 100%);
-  background-attachment: fixed;
+  --site-pearl-height: 560px;
+  background:
+    linear-gradient(180deg, rgba(250,248,244,0) 0%, #FAF8F4 100%) top / 100% var(--site-pearl-height) no-repeat,
+    linear-gradient(100deg, #F3DFDD 0%, #F6EEEA 50%, #DFE9EE 100%) top / 100% var(--site-pearl-height) no-repeat,
+    #FAF8F4;
   min-height: 100vh;
+}
+@media (max-width: 640px) {
+  body { --site-pearl-height: 380px; }
 }
 
 /* Let the shared canvas show through section-level cream surfaces. */
@@ -16230,7 +16237,7 @@ body:has(.admin-sidebar) {
   border-right: 1px solid #e2ddd4;
   background: #fbfaf7;
   color: #4a453e;
-  font-family: "IBM Plex Sans Thai", sans-serif;
+  font-family: var(--font-sans);
 }
 .admin-shell:has(> .admin-sidebar) > .admin-main {
   flex: 1 1 0%;
@@ -16252,7 +16259,7 @@ body:has(.admin-sidebar) {
 .admin-sidebar-brand strong {
   display: block;
   color: #1c1b1a;
-  font-family: "Prompt", sans-serif;
+  font-family: var(--font-sans);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -16347,7 +16354,7 @@ body:has(.admin-sidebar) {
   border-radius: 999px;
   background: #e5483b;
   color: #fff;
-  font-family: "Prompt", sans-serif;
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 600;
 }
@@ -16466,7 +16473,7 @@ body.admin-sidebar-drawer-open {
   border-radius: 50%;
   background: #f4d8d3;
   color: #b83229;
-  font-family: "Prompt", sans-serif;
+  font-family: var(--font-sans);
   font-weight: 600;
   font-size: 14px;
 }
@@ -16524,7 +16531,7 @@ body.admin-sidebar-drawer-open {
   border-radius: 24px 24px 0 0;
   background: #fbfaf7;
   color: #1c1b1a;
-  font-family: "IBM Plex Sans Thai", sans-serif;
+  font-family: var(--font-sans);
 }
 .admin-range-sheet::backdrop {
   background: rgba(28, 27, 26, 0.5);
@@ -16538,7 +16545,7 @@ body.admin-sidebar-drawer-open {
 }
 .admin-range-sheet-heading h2 {
   margin: 0;
-  font-family: "Prompt", sans-serif;
+  font-family: var(--font-sans);
   font-size: 20px;
 }
 .admin-range-sheet button,
@@ -16683,7 +16690,7 @@ body.admin-range-sheet-open {
     display: block;
     margin-top: 8px;
     color: #1c1b1a;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 26px;
     line-height: 1.2;
   }
@@ -16781,7 +16788,7 @@ body.admin-range-sheet-open {
     border-bottom: 1px solid #e2ddd4;
     background: #fbfaf7;
     color: #1c1b1a;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
   }
   .admin-mobile-header .admin-sidebar-open {
     flex: 0 0 44px;
@@ -16833,7 +16840,7 @@ body.admin-range-sheet-open {
     padding: 20px 16px;
   }
   .dashboard-main {
-    font-family: "IBM Plex Sans Thai", sans-serif;
+    font-family: var(--font-sans);
   }
   .dashboard-main .admin-top {
     display: flex;
@@ -16852,7 +16859,7 @@ body.admin-range-sheet-open {
   }
   .dashboard-main .admin-top h1 {
     margin: 4px 0 0;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: clamp(24px, 7vw, 30px);
     line-height: 1.25;
   }
@@ -16898,7 +16905,7 @@ body.admin-range-sheet-open {
   }
   .admin-range-summary strong {
     margin-top: 3px;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 14px;
     font-weight: 600;
   }
@@ -16915,7 +16922,7 @@ body.admin-range-sheet-open {
     font-size: 12px;
   }
   .dashboard-main .dashboard-stats b {
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 32px;
   }
   .dashboard-main .dashboard-grid {
@@ -16930,7 +16937,7 @@ body.admin-range-sheet-open {
   }
   .dashboard-main .dash-type-summary-head h2,
   .dashboard-main .dash-panel .panel-head h2 {
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 20px;
   }
   .dashboard-main .dash-type-summary-head p {
@@ -16991,7 +16998,7 @@ body.mobile-schedule-open {
   .calendar-responsive {
     color: #1c1b1a;
     background: #eeeae3;
-    font-family: "IBM Plex Sans Thai", sans-serif;
+    font-family: var(--font-sans);
   }
   .calendar-responsive .planner-toolbar,
   .calendar-responsive .planner-filters,
@@ -17021,7 +17028,7 @@ body.mobile-schedule-open {
   }
   .calendar-responsive .calendar-management-head h1 {
     margin: 0;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     font-size: 28px;
     line-height: 1.3;
@@ -17105,7 +17112,7 @@ body.mobile-schedule-open {
     padding: 0 4px;
     border: 0;
     border-radius: 8px;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 21px;
     font-weight: 700;
     white-space: nowrap;
@@ -17214,7 +17221,7 @@ body.mobile-schedule-open {
     width: 24px;
     height: 24px;
     flex: none;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 600;
   }
@@ -17281,14 +17288,14 @@ body.mobile-schedule-open {
   .calendar-responsive .calendar-selected-panel h2,
   .calendar-responsive .calendar-upcoming-panel > h2 {
     margin: 0;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 18px;
     font-weight: 700;
     line-height: 1.4;
   }
   .calendar-responsive .calendar-selected-panel h2 small {
     color: #6f6a62;
-    font-family: "IBM Plex Sans Thai", sans-serif;
+    font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 400;
     white-space: nowrap;
@@ -17405,7 +17412,7 @@ body.mobile-schedule-open {
     background: #f6f3ee;
   }
   .calendar-responsive .planner-upcoming time b {
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 18px;
     line-height: 1.3;
   }
@@ -17650,7 +17657,7 @@ body.mobile-schedule-open {
     background: #1c1b1a;
     color: #fff;
     box-shadow: 0 8px 24px rgba(28, 27, 26, 0.24);
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 15px;
     font-weight: 600;
   }
@@ -17680,7 +17687,7 @@ body.mobile-schedule-open {
     border-radius: 0;
     background: #fbfaf7;
     color: #1c1b1a;
-    font-family: "IBM Plex Sans Thai", sans-serif;
+    font-family: var(--font-sans);
   }
   .mobile-schedule-form .modal-head {
     display: flex;
@@ -17700,7 +17707,7 @@ body.mobile-schedule-open {
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 19px;
     font-weight: 700;
     line-height: 1.3;
@@ -17781,7 +17788,7 @@ body.mobile-schedule-open {
     border-radius: 12px;
     background: #fff;
     color: #1c1b1a;
-    font-family: "IBM Plex Sans Thai", sans-serif;
+    font-family: var(--font-sans);
     font-size: 16px;
   }
   .mobile-schedule-form textarea {
@@ -17939,7 +17946,7 @@ body.mobile-schedule-open {
     border-radius: 999px;
     background: #fff;
     color: #1c1b1a;
-    font-family: "Prompt", sans-serif;
+    font-family: var(--font-sans);
     font-size: 15px;
     font-weight: 600;
   }

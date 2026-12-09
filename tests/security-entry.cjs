@@ -4,5 +4,5 @@ for(const file of ['index.html','series/index.html','admin/index.html','dist/cli
  assert.match(html,/@supabase\/supabase-js@2\.120\.0" integrity="sha384-WNkkpSDVun\+\+lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"/);
  assert.match(html,/<meta name="referrer" content="strict-origin-when-cross-origin"/);
  assert.match(html,/object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests/);
- assert.match(html,/supabase-db\.js\?v=20261209-security/);assert.match(html,/app\.js\?v=20261209-security/);
+ assert.match(html,/supabase-db\.js\?v=20261209-security/);assert.match(html,/app\.js\?v=20261209-(?:security|projects-pearl)/);
 });

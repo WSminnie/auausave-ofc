@@ -15,7 +15,7 @@ const fixture=()=>{
   window.__hold('series_media');window.__hold('hydration');
   window.auausaveDB={load:async()=>{await window.__gates.hydration;return structuredClone(db);},client:{from(table){const filters=[];return {select(){return this;},eq(k,v){filters.push(row=>row[k]===v);return this;},in(k,values){filters.push(row=>values.includes(row[k]));return this;},order(){return this;},async range(start,end){window.__calls.push(table);await window.__gates[table];if(window.__fail[table])return {error:{message:'Fixture offline'}};return {data:(tables[table]||[]).filter(row=>filters.every(filter=>filter(row))).slice(start,end+1),error:null};},async maybeSingle(){const result=await this.range(0,499);return {...result,data:result.data?.[0]||null};}};}}};
 };
-let html=fs.readFileSync('index.html','utf8').replace(/<script src="(?:https:\/\/cdn.jsdelivr.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"><\/script>/g,'');
+let html=fs.readFileSync('index.html','utf8').replace(/<script src="(?:https:\/\/cdn.jsdelivr.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"[^>]*><\/script>/g,'');
 html=html.replace('<script src="app.js',`<script>(${fixture.toString()})();</script><script src="app.js`);
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Users/warintorn.sak/AppData/Local/Google/Chrome/Application/chrome.exe',headless:true});
 try{const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'}),errors=[],scripts=[];

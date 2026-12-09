@@ -10,7 +10,7 @@
   --series-green: #2f6b45;
   --series-red: #c2382d;
   color: var(--series-ink);
-  font-family: "IBM Plex Sans Thai", "Noto Sans Thai", sans-serif;
+  font-family: var(--font-sans);
 }
 .series-workspace h1,
 .series-workspace h2,
@@ -18,7 +18,7 @@
 .series-admin-modal h2,
 .series-editor-section summary strong,
 .series-confirm h2 {
-  font-family: "Prompt", sans-serif;
+  font-family: var(--font-sans);
 }
 .series-workspace .admin-top {
   margin-bottom: 24px;

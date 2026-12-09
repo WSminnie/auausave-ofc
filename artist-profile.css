@@ -52,10 +52,10 @@
 }
 .personal-profile-layout .finger-table { overflow:auto; }
 /* Management controls follow the supplied admin tokens. */
-.artist-profile-manager { font-family:"IBM Plex Sans Thai",sans-serif; --ap-ink:#1c1b1a; --ap-muted:#6f6a62; --ap-line:#e2ddd4; }
+.artist-profile-manager { font-family:var(--font-sans); --ap-ink:#1c1b1a; --ap-muted:#6f6a62; --ap-line:#e2ddd4; }
 .artist-profile-manager .admin-main { padding-bottom:110px; }
 .ap-card { padding:22px; border:1px solid #e9e4dc; background:#fff; border-radius:14px; }
-.ap-card h2,.ap-card h1,.ap-tabs { font-family:Prompt,sans-serif; }
+.ap-card h2,.ap-card h1,.ap-tabs { font-family:var(--font-sans); }
 .ap-card h2 { font-size:19px; line-height:1.5; margin:0 0 20px; }
 .ap-card p { font-size:14px; line-height:1.7; color:#6f6a62; margin:5px 0; }
 .ap-card small { color:#6f6a62; font-size:12px; }
@@ -63,7 +63,7 @@
   cursor:pointer;
   min-height:44px;
   line-height:44px;
-  font:600 18px/44px Prompt,sans-serif;
+  font:600 18px/44px var(--font-sans);
   border-radius:6px;
 }
 .ap-card-arrangement summary:focus-visible { outline:2px solid #c2382d; outline-offset:2px; }
@@ -164,7 +164,7 @@
 .ap-preview h2 { font-size:28px; margin:0 0 12px; overflow-wrap:anywhere; }
 .ap-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:16px; }
 .ap-stats > * { padding:12px; border:1px solid #e9e4dc; background:white; border-radius:10px; text-align:left; min-width:0; color:inherit; font:inherit; }
-.ap-stats b { display:block; font-family:Prompt,sans-serif; font-size:25px; }
+.ap-stats b { display:block; font-family:var(--font-sans); font-size:25px; }
 .ap-stats span { display:block; margin-top:5px; color:#6f6a62; font-size:12px; }
 .ap-stats button { cursor:pointer; }
 .ap-notice { padding:14px 16px; border:1px solid #efd4a7; border-radius:12px; background:#fff7e9; color:#795522; font-size:14px; line-height:1.8; }
@@ -198,7 +198,7 @@
 .ap-finger-grid .ap-field label { font-size:10px; font-weight:400; }
 .ap-finger-grid .ap-field input { font-size:12px; padding:8px 3px; text-align:center; }
 .ap-finger-grid .ap-field-label { min-height:20px; }
-.ap-group textarea[name="moreAbout"] { font-family:ui-monospace,Consolas,monospace; min-height:240px; }
+.ap-group textarea[name="moreAbout"] { font-family:var(--font-sans); min-height:240px; }
 .ap-block-badges { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; }
 .ap-block-badges span { background:#f3efe8; color:#49453f; border-radius:6px; padding:5px 8px; font-size:12px; }
 .ap-writing-rules { padding:16px; border:1px solid #e9e4dc; border-radius:12px; background:#faf8f5; font-size:13px; }

@@ -21,8 +21,8 @@
   const cast = [{ artist_name: 'Artist A', character_name: 'Character A', image_url: sampleImage, description: 'Character information supplied by the admin.' }, { artist_name: 'Artist B', character_name: 'Character B' }];
   const links = [{ label: 'Official page', url: 'https://example.com', display_order: 0 }];
   window.auausaveDB = {
-    isAdmin: async () => ({data:true,error:null}),
     session: async () => ({ data: { session: { user: { email: 'local-test@example.com' } } } }),
+    isAdmin: async () => ({ data: true, error: null }),
     load: async () => structuredClone(db), save: async value => value, signOut: async () => {}, uploadEmbeddedMedia: async value => value
   };
   SeriesFeature.api = {

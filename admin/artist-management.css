@@ -1,7 +1,7 @@
 /* Scoped to the two management surfaces; public artist profiles retain their styles. */
-.artist-manager,.home-order-workspace { --am-ink:#1c1b1a; --am-muted:#6f6a62; --am-line:#e2ddd4; --am-card-line:#e9e4dc; color:var(--am-ink); font-family:"IBM Plex Sans Thai",sans-serif; }
+.artist-manager,.home-order-workspace { --am-ink:#1c1b1a; --am-muted:#6f6a62; --am-line:#e2ddd4; --am-card-line:#e9e4dc; color:var(--am-ink); font-family:var(--font-sans); }
 .artist-manager .admin-main { background:#eeeae3; }
-.artist-directory-head h1,.artist-directory-copy h2,.artist-directory-add b,.home-order-heading h2,.home-order-panel h3 { font-family:Prompt,sans-serif; }
+.artist-directory-head h1,.artist-directory-copy h2,.artist-directory-add b,.home-order-heading h2,.home-order-panel h3 { font-family:var(--font-sans); }
 .artist-manager .artist-directory-head { align-items:center; margin-bottom:24px; }
 .artist-manager .artist-directory-head h1 { font-size:clamp(26px,2.6vw,38px); line-height:1.2; margin:0 0 8px; letter-spacing:-.025em; }
 .artist-manager .artist-directory-head p { color:var(--am-muted); font-size:15px; margin:0; }
