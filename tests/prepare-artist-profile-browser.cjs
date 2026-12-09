@@ -1,6 +1,6 @@
 const fs=require('node:fs');
 let html=fs.readFileSync('index.html','utf8');
-html=html.replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"><\/script>/g,'');
+html=html.replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"[^>]*><\/script>/g,'');
 html=html.replace('</body>',String.raw`<script>
 db=JSON.parse(sessionStorage.getItem('artist-profile-fixture')||'null')||structuredClone(AUAUSAVE_DATA.seed);
 db.artists.forEach(artist=>{artist.id=canonicalArtistId(artist.id);artist.nameEN||=artist.name+' Full Name';artist.bio||='Artist biography.';});

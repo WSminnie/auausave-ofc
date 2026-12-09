@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 let html = fs.readFileSync('index.html', 'utf8');
 html = html.replace(/(src|href)="((?:series\/|styles\.css|data\.js|event-participation\.js|app\.js|public-routes\.js|admin\/)[^"]*)"/g, '$1="/$2"');
-html = html.replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"><\/script>/g, '');
+html = html.replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"[^>]*><\/script>/g, '');
 html = html.replace('</body>', `<script>
 (() => {
 const savedFixture = JSON.parse(sessionStorage.getItem('homepage-management-db') || 'null');

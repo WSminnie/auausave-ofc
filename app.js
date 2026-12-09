@@ -1416,7 +1416,7 @@ function compactSchedule(items) {
     ? publicOrderedEvents(items)
         .map(
           (e) =>
-            `<div class="mini-event"><div class="mini-date"><b>${day(e.date)}</b><span>${month(e.date)}</span></div><div><span class="mini-type">${e.type}</span><h4>${e.title}</h4><p>${e.place}</p>${eventParticipationCopy(e)}</div></div>`,
+            `<div class="mini-event"><div class="mini-date"><b>${day(e.date)}</b><span>${month(e.date)}</span></div><div><span class="mini-type">${escapePageText(e.type)}</span><h4>${escapePageText(e.title)}</h4><p>${escapePageText(e.place)}</p>${eventParticipationCopy(e)}</div></div>`,
         )
         .join("")
     : '<div class="empty">ยังไม่มีตารางงาน</div>';
@@ -2299,7 +2299,7 @@ function dashboardAdmin() {
       .slice(0, 5)
       .map(
         (e) =>
-          `<div class="dash-upcoming"><div><b>${day(e.date)}</b><span>${month(e.date)}</span></div><p><strong>${e.title}</strong><small>${escapePageText(eventBadge(e))} · ${e.place}</small></p><button onclick="openForm('events','${e.id}')">✎</button></div>`,
+          `<div class="dash-upcoming"><div><b>${day(e.date)}</b><span>${month(e.date)}</span></div><p><strong>${escapePageText(e.title)}</strong><small>${escapePageText(eventBadge(e))} · ${escapePageText(e.place)}</small></p><button onclick="openForm('events','${e.id}')">✎</button></div>`,
       )
       .join("") || '<div class="empty">ยังไม่มีงานที่กำลังจะมาถึง</div>'
   }</section></div></main></div></div>`;
@@ -2464,7 +2464,7 @@ function applyDashboardRange() {
         .slice(0, 5)
         .map(
           (e) =>
-            `<div class="dash-upcoming"><div><b>${day(e.date)}</b><span>${month(e.date)}</span></div><p><strong>${e.title}</strong><small>${escapePageText(eventBadge(e))} · ${e.place}</small></p><button onclick="openForm('events','${e.id}')">✎</button></div>`,
+            `<div class="dash-upcoming"><div><b>${day(e.date)}</b><span>${month(e.date)}</span></div><p><strong>${escapePageText(e.title)}</strong><small>${escapePageText(eventBadge(e))} · ${escapePageText(e.place)}</small></p><button onclick="openForm('events','${e.id}')">✎</button></div>`,
         )
         .join("") || '<div class="empty">ไม่พบงานในช่วงที่เลือก</div>'
     }`;
@@ -3186,10 +3186,14 @@ async function databaseLogin(event) {
   try {
     const { error } = await window.auausaveDB.signIn(form.get("email"), form.get("password"));
     if (error) throw error;
+    if (!(await verifyAdminAccess())) {
+      throw new Error(NOT_ADMIN_MESSAGE);
+    }
     await window.auausaveDB.save(db);
     closeModal();
     toast("เชื่อมต่อและย้ายข้อมูลขึ้น Supabase แล้ว");
   } catch (error) {
+    await rejectNonAdmin();
     alert(`เชื่อมต่อไม่สำเร็จ: ${error.message}`);
     button.disabled = false;
     button.textContent = "เข้าสู่ระบบและซิงก์";
@@ -3211,6 +3215,26 @@ admin = function () {
 let adminAuthenticated = false;
 let currentAdminEmail = "";
 let adminAuthRequest = 0;
+// Signing in is not enough: the account must be listed in public.admin_users.
+// The database enforces this with RLS; this check only keeps non-admins out of the UI.
+async function verifyAdminAccess() {
+  if (typeof window.auausaveDB?.isAdmin !== "function")
+    throw new Error("ยังไม่ได้เพิ่ม isAdmin() ในตัวเชื่อม Supabase");
+  const { data, error } = await window.auausaveDB.isAdmin();
+  if (error) throw error;
+  return data === true;
+}
+async function rejectNonAdmin() {
+  adminAuthenticated = false;
+  currentAdminEmail = "";
+  adminDatabaseLoaded = false;
+  try {
+    await window.auausaveDB?.signOut();
+  } catch (error) {
+    console.info(error.message);
+  }
+}
+const NOT_ADMIN_MESSAGE = "บัญชีนี้ไม่มีสิทธิ์ผู้ดูแลระบบ";
 let adminDatabaseLoaded = false;
 let adminDatabaseStatus = AdminChromeText.status.connecting;
 
@@ -3992,7 +4016,7 @@ async function connectAdminDatabase() {
 }
 
 function renderAdminLogin(message = "") {
-  app.innerHTML = `<main class="admin-login-page"><section class="admin-login-card"><a class="admin-login-brand" href="#home"><i></i>AUAUSAVE HOUSE</a><small>ADMIN MANAGEMENT</small><h1>เข้าสู่ระบบหลังบ้าน</h1><p>กรอกอีเมลและรหัสผ่านของผู้ดูแลระบบเพื่อจัดการข้อมูลเว็บไซต์</p>${message ? `<div class="admin-login-error">${message}</div>` : ""}<form onsubmit="adminSignIn(event)"><div class="field"><label>อีเมลผู้ดูแลระบบ</label><input name="email" type="email" autocomplete="username" placeholder="admin@example.com" required></div><div class="field"><label>รหัสผ่าน</label><input name="password" type="password" autocomplete="current-password" required></div><button class="btn admin-login-submit" type="submit">เข้าสู่หน้าจัดการ</button></form><a class="admin-login-back" href="#home">← ${AdminChromeText.viewWebsite}</a></section></main>`;
+  app.innerHTML = `<main class="admin-login-page"><section class="admin-login-card"><a class="admin-login-brand" href="#home"><i></i>AUAUSAVE HOUSE</a><small>ADMIN MANAGEMENT</small><h1>เข้าสู่ระบบหลังบ้าน</h1><p>กรอกอีเมลและรหัสผ่านของผู้ดูแลระบบเพื่อจัดการข้อมูลเว็บไซต์</p>${message ? `<div class="admin-login-error">${escapePageText(message)}</div>` : ""}<form onsubmit="adminSignIn(event)"><div class="field"><label>อีเมลผู้ดูแลระบบ</label><input name="email" type="email" autocomplete="username" placeholder="admin@example.com" required></div><div class="field"><label>รหัสผ่าน</label><input name="password" type="password" autocomplete="current-password" required></div><button class="btn admin-login-submit" type="submit">เข้าสู่หน้าจัดการ</button></form><a class="admin-login-back" href="#home">← ${AdminChromeText.viewWebsite}</a></section></main>`;
 }
 
 async function requestAdminAccess() {
@@ -4006,14 +4030,28 @@ async function requestAdminAccess() {
     const { data, error } = await window.auausaveDB.session();
     if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
     if (error) throw error;
-    adminAuthenticated = Boolean(data?.session);
-    currentAdminEmail = data?.session?.user?.email || "";
-    if (adminAuthenticated) {
-      await connectAdminDatabase();
+    adminAuthenticated = false;
+    currentAdminEmail = "";
+    if (!data?.session) {
+      renderAdminLogin();
+      return;
+    }
+    const approved = await verifyAdminAccess();
+    if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
+    if (!approved) {
+      await rejectNonAdmin();
       if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
-      admin();
-    } else renderAdminLogin();
+      renderAdminLogin(NOT_ADMIN_MESSAGE);
+      return;
+    }
+    adminAuthenticated = true;
+    currentAdminEmail = data.session.user?.email || "";
+    await connectAdminDatabase();
+    if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
+    admin();
   } catch (error) {
+    if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
+    await rejectNonAdmin();
     if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
     renderAdminLogin(`ตรวจสอบสิทธิ์ไม่สำเร็จ: ${error.message}`);
   }
@@ -4034,6 +4072,12 @@ async function adminSignIn(event) {
     );
     if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
     if (error) throw error;
+    const approved = await verifyAdminAccess();
+    if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
+    if (!approved) {
+      throw new Error(NOT_ADMIN_MESSAGE);
+    }
+    if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
     adminAuthenticated = true;
     currentAdminEmail = data?.user?.email || values.get("email").trim();
     button.textContent = "กำลังเชื่อมต่อฐานข้อมูล...";
@@ -4042,6 +4086,8 @@ async function adminSignIn(event) {
     admin();
     toast("เข้าสู่ระบบหลังบ้านแล้ว");
   } catch (error) {
+    if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
+    await rejectNonAdmin();
     if (requestId !== adminAuthRequest || (window.PublicRoutes?.resolve(location) || location.hash.slice(1)) !== "admin") return;
     renderAdminLogin(
       error.message === "Invalid login credentials"
@@ -7570,9 +7616,15 @@ function openFoodQueueAdmin(projectId) {
         personal
           .map(
             (row) =>
-              `<div><b>#${escapePageText(row.queue)}</b><span>${escapePageText(row.xAccount)}</span><select onchange="saveFoodQueueStatus('${project.id}','${encodeURIComponent(row.key)}',this.value)">${["ลงทะเบียนแล้ว", "กำลังตรวจสอบ", "ยืนยันคิวแล้ว", "ดำเนินการเรียบร้อย", "ไม่สะดวกจัดส่ง", "ยกเลิก"].map((status) => `<option ${status === normalizeFoodStatus(row.status) ? "selected" : ""}>${status}</option>`).join("")}</select></div>`,
+              `<div><b>#${escapePageText(row.queue)}</b><span>${escapePageText(row.xAccount)}</span><select data-food-queue-key="${escapePageText(row.key)}">${["ลงทะเบียนแล้ว", "กำลังตรวจสอบ", "ยืนยันคิวแล้ว", "ดำเนินการเรียบร้อย", "ไม่สะดวกจัดส่ง", "ยกเลิก"].map((status) => `<option ${status === normalizeFoodStatus(row.status) ? "selected" : ""}>${status}</option>`).join("")}</select></div>`,
           )
           .join("") || '<div class="empty">ยังไม่มีผู้ลงทะเบียนคิว</div>';
+      // Sheet keys are data, never executable handler source.
+      list.querySelectorAll("select[data-food-queue-key]").forEach((select) => {
+        select.addEventListener("change", () =>
+          saveFoodQueueStatus(project.id, select.dataset.foodQueueKey, select.value),
+        );
+      });
     })
     .catch((error) => {
       const list = document.querySelector("[data-food-admin-list]");
@@ -7580,11 +7632,11 @@ function openFoodQueueAdmin(projectId) {
         list.innerHTML = `<div class="empty">Sync ไม่สำเร็จ: ${escapePageText(error.message)}</div>`;
     });
 }
-function saveFoodQueueStatus(projectId, encodedKey, status) {
+function saveFoodQueueStatus(projectId, key, status) {
   const project = db.siteSettings.projects.items.find((item) => item.id === projectId);
   if (!project) return;
   project.queueStatuses ||= {};
-  project.queueStatuses[decodeURIComponent(encodedKey)] = normalizeFoodStatus(status);
+  project.queueStatuses[key] = normalizeFoodStatus(status);
   save();
   toast("อัปเดตสถานะคิวแล้ว");
 }

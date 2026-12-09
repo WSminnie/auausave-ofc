@@ -23,7 +23,7 @@ const previous = new Map([
   ["/archive.css", "tmp/award-subtitle-before-archive.css"],
 ]);
 const fixture = fs.readFileSync(baseline ? "tmp/award-subtitle-before-index.html" : "index.html", "utf8")
-  .replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*|supabase-[^"]*)"><\/script>/g, "")
+  .replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*|supabase-[^"]*)"[^>]*><\/script>/g, "")
   .replace("</body>", "<script>(" + seed.toString() + ")()</script></body>");
 const browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : undefined });
 fs.mkdirSync(output, { recursive: true });

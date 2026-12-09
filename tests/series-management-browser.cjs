@@ -10,7 +10,7 @@ test("Series Management uses the existing operations through its responsive cont
   const html = fs
     .readFileSync(path.join(root, "admin/index.html"), "utf8")
     .replace(
-      /<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase|supabase-)[^"]*"><\/script>/g,
+      /<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase|supabase-)[^"]*"[^>]*><\/script>/g,
       "",
     )
     .replace("</body>", '<script src="/tests/series-browser-fixture.js"></script></body>');

@@ -10,7 +10,7 @@ const baseline = process.env.TEST_AWARDS_BASELINE === '1';
 const output = process.env.TEST_OUTPUT || 'outputs/awards-management';
 const phase = baseline ? 'before' : 'after';
 const fixture = fs.readFileSync(baseline ? 'tmp/awards-before-index.html' : 'index.html', 'utf8')
-  .replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*|supabase-[^"]*)"><\/script>/g, '')
+  .replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*|supabase-[^"]*)"[^>]*><\/script>/g, '')
   .replace('</body>', '<script>(' + initialize.toString() + ')();</script></body>');
 const browser = await chromium.launch({channel:process.platform === 'win32' ? 'msedge' : undefined});
 const results = [];

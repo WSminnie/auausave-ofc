@@ -1,7 +1,7 @@
 // Local-only fixture: strip database scripts before loading the application.
 const fs = require("node:fs");
 let html = fs.readFileSync("index.html", "utf8");
-html = html.replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"><\/script>/g, "");
+html = html.replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"[^>]*><\/script>/g, "");
 html = html.replace(/(src|href)="(?!https?:|\/|#)([^\"]+)"/g, '$1="/$2"');
 html = html.replace("</body>", `<script>
 (function () {

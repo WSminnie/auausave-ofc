@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const origin = "http://127.0.0.1:8765";
 const browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : undefined });
 const html = fs.readFileSync("index.html", "utf8")
-  .replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*|supabase-[^"]*)"><\/script>/g, "")
+  .replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*|supabase-[^"]*)"[^>]*><\/script>/g, "")
   .replace("</body>", String.raw`<script>
     (() => {
       db = JSON.parse(sessionStorage.getItem("artist-final-fixture") || "null") || structuredClone(AUAUSAVE_DATA.seed);

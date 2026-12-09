@@ -628,6 +628,7 @@
     signIn,
     signOut,
     session,
+    isAdmin: () => client.rpc("is_admin"),
     uploadEmbeddedMedia,
     removeAwardAssignment,
     upsertAwardAssignments,

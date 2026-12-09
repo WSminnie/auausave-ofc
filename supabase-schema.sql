@@ -105,6 +105,9 @@ create table if not exists public.award_data_migrations (
   migration_key text primary key,
   applied_at timestamptz not null default now()
 );
+-- Internal migration marker: never reachable through the API.
+alter table public.award_data_migrations enable row level security;
+revoke all on public.award_data_migrations from anon, authenticated;
 
 -- Run legacy placement only once. Re-running this schema must never restore an
 -- assignment that an admin intentionally removed later.
@@ -161,7 +164,36 @@ on conflict (id) do update set name=excluded.name,sort_order=excluded.sort_order
 insert into public.series(id,name) values ('yoursky','YourSkySeries'),('fanboy','Mr.Fanboy Series')
 on conflict (id) do update set name=excluded.name;
 
--- Public visitors can read. Only signed-in admins can change data.
+-- Approved admins. Signing in is NOT enough: the user must be listed here.
+-- Add an admin (after creating the user in Authentication > Users):
+--   insert into public.admin_users(user_id,email)
+--   select id,email from auth.users where lower(email)='you@example.com';
+create table if not exists public.admin_users (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  created_at timestamptz not null default now()
+);
+alter table public.admin_users enable row level security;
+revoke all on public.admin_users from public, anon, authenticated;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select auth.jwt())->>'is_anonymous','false') = 'false' and exists (
+    select 1 from public.admin_users a
+    where a.user_id = (select auth.uid())
+  )
+  -- Require aal2 only after the login UI supports MFA challenge and verification.
+  ;
+$$;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+-- Public visitors can read. Only approved admins (public.is_admin()) can change data.
 alter table public.artists enable row level security;
 alter table public.event_types enable row level security;
 alter table public.series enable row level security;
@@ -177,12 +209,16 @@ do $$ declare t text; begin
   foreach t in array array['artists','event_types','series','events','awards','award_sections','award_section_assignments','presenters','videos','site_settings'] loop
     execute format('drop policy if exists "Public read" on public.%I',t);
     execute format('create policy "Public read" on public.%I for select using (true)',t);
+    -- Remove the old "any signed-in user" policies from earlier versions.
     execute format('drop policy if exists "Authenticated insert" on public.%I',t);
-    execute format('create policy "Authenticated insert" on public.%I for insert to authenticated with check (true)',t);
     execute format('drop policy if exists "Authenticated update" on public.%I',t);
-    execute format('create policy "Authenticated update" on public.%I for update to authenticated using (true) with check (true)',t);
     execute format('drop policy if exists "Authenticated delete" on public.%I',t);
-    execute format('create policy "Authenticated delete" on public.%I for delete to authenticated using (true)',t);
+    execute format('drop policy if exists "Admin insert" on public.%I',t);
+    execute format('create policy "Admin insert" on public.%I for insert to authenticated with check ((select public.is_admin()))',t);
+    execute format('drop policy if exists "Admin update" on public.%I',t);
+    execute format('create policy "Admin update" on public.%I for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()))',t);
+    execute format('drop policy if exists "Admin delete" on public.%I',t);
+    execute format('create policy "Admin delete" on public.%I for delete to authenticated using ((select public.is_admin()))',t);
   end loop;
 end $$;
 
@@ -198,11 +234,30 @@ on conflict (id) do update set public=true,file_size_limit=52428800,allowed_mime
 drop policy if exists "Public media read" on storage.objects;
 create policy "Public media read" on storage.objects for select using (bucket_id='media');
 drop policy if exists "Admin media insert" on storage.objects;
-create policy "Admin media insert" on storage.objects for insert to authenticated with check (bucket_id='media');
+create policy "Admin media insert" on storage.objects for insert to authenticated with check (bucket_id='media' and (select public.is_admin()));
 drop policy if exists "Admin media update" on storage.objects;
-create policy "Admin media update" on storage.objects for update to authenticated using (bucket_id='media');
+create policy "Admin media update" on storage.objects for update to authenticated using (bucket_id='media' and (select public.is_admin())) with check (bucket_id='media' and (select public.is_admin()));
 drop policy if exists "Admin media delete" on storage.objects;
-create policy "Admin media delete" on storage.objects for delete to authenticated using (bucket_id='media');
+create policy "Admin media delete" on storage.objects for delete to authenticated using (bucket_id='media' and (select public.is_admin()));
+
+-- Preserve the same boundary when this baseline is re-run on an existing site.
+-- Fresh installations apply the Series/Diary migrations before the security fix.
+do $$ declare t text; begin
+  foreach t in array array['series_archives','series_cast','series_links','series_episodes','series_episode_links','series_appearances','series_media','series_moments'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('drop policy if exists "Archive editors" on public.%I',t);
+      execute format('create policy "Archive editors" on public.%I for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()))',t);
+    end if;
+  end loop;
+  if to_regclass('public.artist_blog_posts') is not null then
+    alter policy "Edit diary stories" on public.artist_blog_posts using ((select public.is_admin())) with check ((select public.is_admin()));
+    alter policy "Edit diary settings" on public.artist_blog_settings using ((select public.is_admin())) with check ((select public.is_admin()));
+    alter policy "Manage diary images" on storage.objects
+      using(bucket_id='artist-diary' and (select public.is_admin()))
+      with check(bucket_id='artist-diary' and (select public.is_admin())
+        and name ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}[.](webp|jpg)$');
+  end if;
+end $$;
 
 alter table public.events add column if not exists status_source_url text;
 alter table public.events add column if not exists rescheduled_from text references public.events(id) on delete set null;

@@ -11,7 +11,7 @@ test("admin sidebar navigation, persistence, badge and responsive drawer", async
   let html = fs
     .readFileSync(path.join(root, "index.html"), "utf8")
     .replace(
-      /<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"><\/script>/g,
+      /<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^\"]*|supabase-[^\"]*)"[^>]*><\/script>/g,
       "",
     );
   html = html.replace(
