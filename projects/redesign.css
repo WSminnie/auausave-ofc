@@ -88,6 +88,9 @@
 .pr-queue .project-detail-description{font-size:14px;color:var(--pr-muted);max-width:none;margin-bottom:16px}
 .pr-admin .project-admin-section h2 small{color:var(--pr-muted);letter-spacing:0}
 .pr-editor .field{display:block;align-self:start}
+/* Keep native file-picker focus inside its visible uploader instead of the backdrop. */
+.pr-editor .image-uploader>div:last-child{position:relative}
+.pr-editor .pr-file-control{top:0;left:0}
 .pr-editor [data-form-group=images] .field.full{grid-column:auto}
 .pr-closed .completed-total-head>span,.pr-closed .completed-total-raised>small b{color:var(--pr-ink)}
 .pr-closed .completed-total-raised>small{display:block}

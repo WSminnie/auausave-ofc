@@ -2794,7 +2794,9 @@ function imageUploadTemplate(field, label, value = "") {
   const uploadHelp =
     field === "banner"
       ? "รองรับ JPG, PNG, WebP · ไม่จำกัดขนาดหรือสัดส่วนรูป · ไฟล์ไม่เกิน 8 MB"
-      : "รองรับ JPG, PNG, WebP · ระบบจะย่อรูปให้อัตโนมัติ";
+      : field === "qrCode"
+        ? "รองรับ JPG, PNG, WebP · ปรับขนาดและตำแหน่งก่อนใช้รูป · ไฟล์ไม่เกิน 8 MB"
+        : "รองรับ JPG, PNG, WebP · ระบบจะย่อรูปให้อัตโนมัติ";
   const previewImage = previewUrl
     ? `<img src="${escapePageText(previewUrl)}" alt="preview"${field === "thumbnail" ? " data-video-thumbnail" : ""}>`
     : "<span>＋<small>เลือกรูปภาพ</small></span>";
@@ -4877,10 +4879,7 @@ function applyCroppedImage() {
   preview.innerHTML = `<img src="${data}" alt="preview">`;
   const orientationSelect = document.querySelector('#modal [name="imageOrientation"]');
   if (state.preset.canChoose && orientationSelect) orientationSelect.value = state.orientation;
-  const submit = state.input.closest("form")?.querySelector('[type="submit"]');
-  if (submit) submit.disabled = false;
-  document.querySelector("#cropImageModal")?.remove();
-  cropImageState = null;
+  closeCropImage();
   toast(state.input.closest(".series-admin-modal") ? "Image ready. Save to confirm." : "ปรับรูปเรียบร้อยแล้ว กดบันทึกเพื่อยืนยัน");
 }
 function openCropImage(input, field, image, preset) {
@@ -4923,8 +4922,8 @@ handleImageUpload = function (input, field) {
     image.onload = () => {
       if (seriesEditor && !seriesEditor.isConnected) return;
       if (field === "banner") {
-        const hidden = document.querySelector('#modal [name="banner"]'),
-          preview = document.querySelector("#uploadPreview_banner");
+        const hidden = document.querySelector(`#modal [name="${field}"]`),
+          preview = document.querySelector(`#uploadPreview_${field}`);
         if (!hidden || !preview) {
           input.value = "";
           toast("ไม่พบช่องบันทึกรูป กรุณาปิดฟอร์มแล้วลองใหม่");
@@ -4933,6 +4932,7 @@ handleImageUpload = function (input, field) {
         hidden.value = reader.result;
         preview.classList.add("has-image");
         preview.innerHTML = `<img src="${reader.result}" alt="preview">`;
+        input.value = "";
         toast("เตรียมรูปเรียบร้อย กดบันทึกเพื่อยืนยัน");
         return;
       }
@@ -6711,7 +6711,7 @@ function openProjectForm(id = "") {
   );
   document.body.insertAdjacentHTML(
     "beforeend",
-    `<div class="modal-backdrop" id="modal"><div class="modal project-admin-modal"><div class="modal-head"><div><small>PROJECT DETAILS</small><h2>${id ? "แก้ไข" : "เพิ่ม"}โปรเจกต์</h2></div><button class="close" onclick="closeModal()">×</button></div><form onsubmit="saveProjectForm(event,'${id}')"><div class="form-grid"><div class="field"><label>ชื่อโปรเจกต์</label><textarea name="title" rows="2" required>${escapePageText(item.title || "")}</textarea><small>กด Enter เพื่อขึ้นบรรทัดใหม่ ชื่อบนหน้าบ้านจะแสดงตามที่กรอก</small></div><div class="field"><label>Slug สำหรับลิงก์</label><input name="slug" value="${escapePageText(item.slug || "")}" placeholder="my-project"></div><div class="field"><label>รอบโดเนท</label><input name="round" value="${escapePageText(item.round || "")}" placeholder="DONATION ROUND 01"></div><div class="field"><label>สถานะ</label><select name="status"><option value="active" ${item.status === "active" ? "selected" : ""}>กำลังเปิดรับ</option><option value="upcoming" ${item.status === "upcoming" ? "selected" : ""}>เร็ว ๆ นี้</option><option value="closed" ${item.status === "closed" ? "selected" : ""}>ปิดโปรเจกต์</option></select></div><div class="field full project-rich-field"><label>คำอธิบาย</label><div class="project-editor-toolbar"><button type="button" onclick="projectEditorCommand('bold')"><b>B</b></button><button type="button" onclick="projectEditorCommand('italic')"><i>I</i></button><button type="button" onclick="projectEditorCommand('insertUnorderedList')">• List</button><button type="button" onclick="projectEditorCommand('insertOrderedList')">1. List</button><button type="button" onclick="projectEditorCommand('createLink')">🔗 Link</button></div><div class="project-rich-editor" contenteditable="true" data-project-editor>${editorHtml}</div></div><div class="field"><label>เป้าหมาย (บาท)</label><input name="goal" type="number" min="0" value="${Number(item.goal) || 0}"></div><div class="field"><label>วันเปิดรับ</label><input name="startDate" type="date" value="${escapePageText(item.startDate || "")}"></div>${imageUploadTemplate("banner", "รูปแบนเนอร์โปรเจกต์", item.banner || "")}${imageUploadTemplate("qrCode", "รูป QR Code", item.qrCode || "")}<div class="field"><label>ธนาคาร</label><input name="bankName" value="${escapePageText(item.bankName || "")}"></div><div class="field"><label>เลขบัญชี</label><input name="accountNumber" value="${escapePageText(item.accountNumber || "")}"></div><div class="field full"><label>ชื่อบัญชี</label><input name="accountName" value="${escapePageText(item.accountName || "")}"></div><div class="field full"><label>ลิงก์ Google Form</label><input name="formUrl" type="url" value="${escapePageText(item.formUrl || "")}" placeholder="https://forms.gle/..."></div><div class="field full"><label>ลิงก์ Google Sheet</label><input name="sheetUrl" type="url" value="${escapePageText(item.sheetUrl || "")}" placeholder="วางลิงก์ Google Sheet ปกติได้เลย"><small>ตั้งสิทธิ์ชีตเป็น “ทุกคนที่มีลิงก์ดูได้” ระบบจะอ่าน Timestamp และ Donation Amount โดยไม่แสดงชื่อผู้โอน</small></div><div class="field full"><label class="hero-overlay-toggle"><input type="checkbox" name="visible" ${item.visible === false ? "" : "checked"}><span>แสดงโปรเจกต์บนหน้าเว็บ</span></label></div></div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit">บันทึกโปรเจกต์</button></div></form></div></div>`,
+    `<div class="modal-backdrop" id="modal"><div class="modal project-admin-modal"><div class="modal-head"><div><small>PROJECT DETAILS</small><h2>${id ? "แก้ไข" : "เพิ่ม"}โปรเจกต์</h2></div><button class="close" onclick="closeModal()">×</button></div><form onsubmit="saveProjectForm(event,'${id}')"><div class="form-grid"><div class="field"><label>ชื่อโปรเจกต์</label><textarea name="title" rows="2" required>${escapePageText(item.title || "")}</textarea><small>กด Enter เพื่อขึ้นบรรทัดใหม่ ชื่อบนหน้าบ้านจะแสดงตามที่กรอก</small></div><div class="field"><label>Slug สำหรับลิงก์</label><input name="slug" value="${escapePageText(item.slug || "")}" placeholder="my-project"></div><div class="field"><label>รอบโดเนท</label><input name="round" value="${escapePageText(item.round || "")}" placeholder="DONATION ROUND 01"></div><div class="field"><label>สถานะ</label><select name="status"><option value="active" ${item.status === "active" ? "selected" : ""}>กำลังเปิดรับ</option><option value="upcoming" ${item.status === "upcoming" ? "selected" : ""}>เร็ว ๆ นี้</option><option value="closed" ${item.status === "closed" ? "selected" : ""}>ปิดโปรเจกต์</option></select></div><div class="field full project-rich-field"><label>คำอธิบาย</label><div class="project-editor-toolbar"><button type="button" onclick="projectEditorCommand('bold')"><b>B</b></button><button type="button" onclick="projectEditorCommand('italic')"><i>I</i></button><button type="button" onclick="projectEditorCommand('insertUnorderedList')">• List</button><button type="button" onclick="projectEditorCommand('insertOrderedList')">1. List</button><button type="button" onclick="projectEditorCommand('createLink')">🔗 Link</button></div><div class="project-rich-editor" contenteditable="true" data-project-editor>${editorHtml}</div></div><div class="field"><label>เป้าหมาย (บาท)</label><input name="goal" type="number" min="0" step="0.01" inputmode="decimal" value="${Number(item.goal) || 0}"></div><div class="field"><label>วันเปิดรับ</label><input name="startDate" type="date" value="${escapePageText(item.startDate || "")}"></div>${imageUploadTemplate("banner", "รูปแบนเนอร์โปรเจกต์", item.banner || "")}${imageUploadTemplate("qrCode", "รูป QR Code", item.qrCode || "")}<div class="field"><label>ธนาคาร</label><input name="bankName" value="${escapePageText(item.bankName || "")}"></div><div class="field"><label>เลขบัญชี</label><input name="accountNumber" value="${escapePageText(item.accountNumber || "")}"></div><div class="field full"><label>ชื่อบัญชี</label><input name="accountName" value="${escapePageText(item.accountName || "")}"></div><div class="field full"><label>ลิงก์ Google Form</label><input name="formUrl" type="url" value="${escapePageText(item.formUrl || "")}" placeholder="https://forms.gle/..."></div><div class="field full"><label>ลิงก์ Google Sheet</label><input name="sheetUrl" type="url" value="${escapePageText(item.sheetUrl || "")}" placeholder="วางลิงก์ Google Sheet ปกติได้เลย"><small>ตั้งสิทธิ์ชีตเป็น “ทุกคนที่มีลิงก์ดูได้” ระบบจะอ่าน Timestamp และ Donation Amount โดยไม่แสดงชื่อผู้โอน</small></div><div class="field full"><label class="hero-overlay-toggle"><input type="checkbox" name="visible" ${item.visible === false ? "" : "checked"}><span>แสดงโปรเจกต์บนหน้าเว็บ</span></label></div></div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit">บันทึกโปรเจกต์</button></div></form></div></div>`,
   );
   document.querySelector('#modal [name="round"]')?.closest(".field")?.remove();
   document.querySelector("#modal [data-project-editor]")?.closest(".project-rich-field")?.remove();
