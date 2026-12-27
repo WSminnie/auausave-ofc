@@ -107,13 +107,13 @@
     root.querySelectorAll(".bp-section").forEach((block) => {
       const row = block.querySelector(".bp-row"),
         buttons = [...block.querySelectorAll("[data-bp-scroll]")];
-      if (!buttons.length) return;
       const head = block.querySelector(".bp-section-head");
       const update = () => {
         // Cards start exactly under the heading, whatever width the site container has.
         const gutter = `${Math.max(0, head.getBoundingClientRect().left)}px`;
         if (row.style.getPropertyValue("--bp-gutter") !== gutter)
           row.style.setProperty("--bp-gutter", gutter);
+        if (!buttons.length) return;
         const end = row.scrollWidth - row.clientWidth;
         buttons[0].disabled = row.scrollLeft <= 2;
         buttons[1].disabled = row.scrollLeft >= end - 2;
