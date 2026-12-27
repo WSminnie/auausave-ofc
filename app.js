@@ -405,7 +405,7 @@ const UNIFIED_PAGE_CONTENT_DEFAULTS = {
     description: "Review past events and plan for every upcoming schedule.",
   },
   presenters: {
-    title: "BRAND AMBASSADORS",
+    title: "BRAND PARTNERS",
     description:
       "A collection of brands that have partnered with Auau and Save, together and individually.",
   },
@@ -1583,11 +1583,8 @@ function presenterCards(items = db.presenters) {
     .join("");
 }
 function presenterPage() {
-  const content = pageText("presenters");
-  app.innerHTML =
-    nav("presenters") +
-    `<main><section class="page-hero"><div class="container"><h1>${escapePageText(content.title)}</h1><p>${escapePageText(content.description)}</p></div></section><section class="section" style="padding-top:25px"><div class="container"><div class="presenter-group"><h2>#AUAUSAVE</h2>${presenterCards(db.presenters.filter((p) => itemMatchesArtist(p, "AT01")))}</div><div class="presenter-solo"><div><h2>AUAU</h2>${presenterCards(db.presenters.filter((p) => itemMatchesArtist(p, "AT02") && !itemMatchesArtist(p, "AT01")))}</div><div><h2>SAVE</h2>${presenterCards(db.presenters.filter((p) => itemMatchesArtist(p, "AT03") && !itemMatchesArtist(p, "AT01")))}</div></div></div></section></main>` +
-    footer();
+  app.innerHTML = nav("presenters") + deferContentImages(BrandPartners.markup()) + footer();
+  BrandPartners.bind(app);
 }
 const renderListingBeforePresenters = listing;
 listing = function (type) {
@@ -1708,9 +1705,10 @@ const configs = {
   presenters: {
     label: "พรีเซนเตอร์",
     icon: "✦",
-    cols: ["แบรนด์", "พรีเซนเตอร์", "วัน / เดือน / ปี"],
+    cols: ["แบรนด์", "หมวด", "พรีเซนเตอร์", "วัน / เดือน / ปี"],
     fields: [
       ["brand", "ชื่อแบรนด์"],
+      ["category", "หมวด", "presenterCategory"],
       ["artistId", "พรีเซนเตอร์", "artist"],
       ["role", "บทบาท/ตำแหน่ง"],
       ["adminDate", "วันที่", "date"],
@@ -2656,7 +2654,7 @@ function rowCells(type, x) {
   if (type === "events")
     return `<td><b>${x.title}</b></td><td>${artistName(x.artistId)}</td><td>${fmtDate(x.date)}</td>`;
   if (type === "presenters")
-    return `<td><b>${x.brand}</b></td><td>${artistName(x.artistId)}</td><td>${presenterAdminDate(x)}</td>`;
+    return `<td><b>${x.brand}</b></td><td><span class="presenter-category-tag is-${BrandPartners.categoryId(x)}">${escapePageText(BrandPartners.label(x))}</span></td><td>${artistName(x.artistId)}</td><td>${presenterAdminDate(x)}</td>`;
   if (type === "awards") {
     const title = escapePageText(x.title || "");
     return `<td class="award-table-title"><b title="${title}">${title}</b></td><td class="award-table-artist"><span class="award-artist-label"><span class="award-artist-dot" style="--award-artist-color:${artistDisplayColor(x.artistId)}" aria-hidden="true"></span>${escapePageText(artistName(x.artistId))}</span></td><td class="award-table-date">${escapePageText(awardDisplayDate(x))}</td>`;
@@ -2715,6 +2713,10 @@ function openForm(type, id) {
                 `<option value="${a.id}" ${sameArtistId(val, a.id) ? "selected" : ""}>${a.name}</option>`,
             )
             .join("")}</select></div>`;
+        if (kind === "presenterCategory") {
+          const ready = window.auausaveDB?.presenterCategoryReady?.() !== false;
+          return `<div class="field"><label>${label}</label><select name="${key}"${required}${ready ? "" : " disabled"}>${BrandPartners.categories.map((category) => `<option value="${category.id}" ${BrandPartners.categoryId(item) === category.id ? "selected" : ""}>${escapePageText(category.label)}</option>`).join("")}</select>${ready ? "" : '<p class="presenter-category-note">ยังเลือกหมวดไม่ได้ ต้องรันไฟล์ presenter_category.sql ใน Supabase ก่อน</p>'}</div>`;
+        }
         if (kind === "textarea")
           return `<div class="field full"><label>${label}</label><textarea name="${key}"${required}>${val}</textarea></div>`;
         if (kind === "awardDay")
@@ -3385,19 +3387,6 @@ function syncMultiArtistSelection(changed) {
   checks[0]?.setCustomValidity(artistId ? "" : "กรุณาเลือกศิลปินอย่างน้อย 1 คน");
 }
 
-const renderPresenterPageWithMultiArtists = presenterPage;
-presenterPage = function () {
-  renderPresenterPageWithMultiArtists();
-  const duoGroup = document.querySelector(".presenter-group"),
-    soloGroups = document.querySelectorAll(".presenter-solo > div");
-  if (duoGroup)
-    duoGroup.innerHTML = `<h2>#AUAUSAVE</h2>${presenterCards(db.presenters.filter((item) => itemMatchesArtist(item, "AT01")))}`;
-  if (soloGroups[0])
-    soloGroups[0].innerHTML = `<h2>AUAU</h2>${presenterCards(db.presenters.filter((item) => itemMatchesArtist(item, "AT02") && !itemMatchesArtist(item, "AT01")))}`;
-  if (soloGroups[1])
-    soloGroups[1].innerHTML = `<h2>SAVE</h2>${presenterCards(db.presenters.filter((item) => itemMatchesArtist(item, "AT03") && !itemMatchesArtist(item, "AT01")))}`;
-};
-
 const renderAdminWithYoutubeManager = admin;
 admin = function () {
   if (adminTab === "videos" && previousAdminTab !== "videos") youtubeAdminTab = "content";
@@ -3433,7 +3422,7 @@ function yearlyOrderPanel(type) {
             (a, b) => Number(b) - Number(a),
           );
   const label = type === "presenters" ? "พรีเซนเตอร์" : "รางวัล";
-  return `<section class="panel yearly-order-admin"><div class="panel-head"><div><small>YEAR & DISPLAY ORDER</small><h2>จัด${label}ตามปีและลำดับ</h2><p class="master-note">รายการจะแยกตามปี และเลื่อนขึ้น–ลงได้ภายในปีเดียวกัน</p></div><button class="btn" onclick="openForm('${type}')">+ เพิ่ม${label}</button></div><div class="youtube-admin-sections">${
+  return `<section class="panel yearly-order-admin"><div class="panel-head"><div><small>YEAR & DISPLAY ORDER</small><h2>จัด${label}ตามปีและลำดับ</h2><p class="master-note">รายการจะแยกตามปี และเลื่อนขึ้น–ลงได้ภายในปี${type === "presenters" ? "และหมวด" : ""}เดียวกัน</p></div><button class="btn" onclick="openForm('${type}')">+ เพิ่ม${label}</button></div><div class="youtube-admin-sections">${
     years
       .map((year) => {
         const yearItems =
@@ -3441,7 +3430,21 @@ function yearlyOrderPanel(type) {
             ? orderedPresentersForYear(items, year)
             : orderedAwardsForYear(items, year);
         const saving = type === "presenters" && presenterOrderSaving;
-        return `<article class="youtube-admin-section"><div class="yearly-admin-year"><div><small>YEAR</small><h3>${year}</h3></div><span>${yearItems.length} รายการ</span></div><div class="youtube-admin-video-list">${yearItems.map((item, index) => `<div><div><strong>${type === "presenters" ? item.brand : item.title}</strong><small>${type === "presenters" ? presenterAdminDate(item) : awardDisplayDate(item)} · ${artistName(item.artistId)}${type === "awards" && item.org ? ` · ${item.org}` : ""}</small></div><div class="actions"><button class="icon-btn" onclick="moveYearlyItem('${type}','${item.id}',-1)" ${saving || index === 0 ? "disabled" : ""}>↑</button><button class="icon-btn" onclick="moveYearlyItem('${type}','${item.id}',1)" ${saving || index === yearItems.length - 1 ? "disabled" : ""}>↓</button><button class="icon-btn" onclick="openForm('${type}','${item.id}')" ${saving ? "disabled" : ""}>✎</button></div></div>`).join("")}</div></article>`;
+        const list = (rows) =>
+          `<div class="youtube-admin-video-list">${rows.map((item, index) => `<div><div><strong>${type === "presenters" ? item.brand : item.title}</strong><small>${type === "presenters" ? presenterAdminDate(item) : awardDisplayDate(item)} · ${artistName(item.artistId)}${type === "awards" && item.org ? ` · ${item.org}` : ""}</small></div><div class="actions"><button class="icon-btn" onclick="moveYearlyItem('${type}','${item.id}',-1)" ${saving || index === 0 ? "disabled" : ""}>↑</button><button class="icon-btn" onclick="moveYearlyItem('${type}','${item.id}',1)" ${saving || index === rows.length - 1 ? "disabled" : ""}>↓</button><button class="icon-btn" onclick="openForm('${type}','${item.id}')" ${saving ? "disabled" : ""}>✎</button></div></div>`).join("")}</div>`;
+        // Each category has its own arrows, so every move is visible on the website.
+        const lists =
+          type === "presenters"
+            ? BrandPartners.categories
+                .map((category) => {
+                  const rows = BrandPartners.inCategory(yearItems, category.id);
+                  return rows.length
+                    ? `<h4 class="presenter-category-heading"><span class="presenter-category-tag is-${category.id}">${escapePageText(category.label)}</span><small>${rows.length} รายการ</small></h4>${list(rows)}`
+                    : "";
+                })
+                .join("")
+            : list(yearItems);
+        return `<article class="youtube-admin-section"><div class="yearly-admin-year"><div><small>YEAR</small><h3>${year}</h3></div><span>${yearItems.length} รายการ</span></div>${lists}</article>`;
       })
       .join("") || '<div class="empty">ยังไม่มีข้อมูล</div>'
   }</div></section>`;
@@ -3455,8 +3458,12 @@ async function moveYearlyItem(type, id, direction) {
     type === "presenters"
       ? orderedPresentersForYear(db.presenters, presenterYear(item))
       : orderedAwardsForYear(db.awards, String(item.year || "ไม่ระบุปี"));
-  const index = sameYear.findIndex((entry) => entry.id === id),
-    target = index + direction;
+  const index = sameYear.findIndex((entry) => entry.id === id);
+  let target = index + direction;
+  // Skip works from the other category: they are listed separately.
+  if (type === "presenters")
+    while (sameYear[target] && BrandPartners.categoryId(sameYear[target]) !== BrandPartners.categoryId(item))
+      target += direction;
   if (target < 0 || target >= sameYear.length) return;
   if (type === "presenters") {
     presenterOrderSaving = true;

@@ -1,0 +1,421 @@
+/* Brand Partners page (/presenters). Every public rule is scoped to .bp-page. */
+.bp-page {
+  --bp-ink: #1b1114;
+  --bp-gutter: max(40px, calc((100vw - 1320px) / 2));
+  background: var(--bp-ink);
+}
+.bp-page h1,
+.bp-page h2,
+.bp-page h3,
+.bp-page h4,
+.bp-page p {
+  margin: 0;
+}
+.bp-hero {
+  color: #fff;
+  padding: 56px 0 72px;
+}
+.bp-hero-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 48px;
+}
+.bp-hero-copy {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.bp-hero h1 {
+  max-width: 6.4em;
+  color: #fff;
+  font-size: clamp(46px, 7vw, 104px);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+.bp-hero-copy p {
+  margin-top: 26px;
+  max-width: 40ch;
+  color: #e3cfd3;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.bp-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+.bp-jumps button {
+  min-height: 50px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 25px;
+  color: var(--bp-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.bp-page .bp-jumps .is-ambassador,
+.bp-section.is-ambassador {
+  background: #ff8a75;
+}
+.bp-page .bp-jumps .is-collaboration,
+.bp-section.is-collaboration {
+  background: #a9d2e8;
+}
+.bp-latest {
+  flex: 1 1 520px;
+  min-width: 0;
+}
+.bp-latest h2 {
+  margin-bottom: 14px;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.bp-latest > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.bp-section {
+  color: var(--bp-ink);
+  padding: 56px 0 60px;
+  scroll-margin-top: 78px;
+}
+.bp-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.bp-section h2 {
+  color: inherit;
+  font-size: clamp(32px, 4vw, 54px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+.bp-arrows {
+  display: flex;
+  gap: 10px;
+}
+.bp-arrows button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid var(--bp-ink);
+  border-radius: 50%;
+  background: var(--bp-ink);
+  color: #fff;
+}
+.bp-arrows button:disabled {
+  background: transparent;
+  color: var(--bp-ink);
+  opacity: 0.45;
+  cursor: default;
+}
+.bp-row {
+  position: relative;
+  display: flex;
+  gap: 44px;
+  margin-top: 30px;
+  padding: 2px var(--bp-gutter) 14px;
+  scroll-padding: 0 var(--bp-gutter);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bp-ink) transparent;
+}
+.bp-group {
+  flex: none;
+  min-width: 0;
+}
+.bp-group-title {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  margin-bottom: 14px;
+  color: inherit;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.bp-page .bp-group-title {
+  margin-bottom: 14px;
+}
+.bp-group-title span {
+  padding: 3px 11px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.65);
+  font-size: 16px;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.bp-cards {
+  display: flex;
+  gap: 18px;
+}
+.bp-row .bp-card {
+  flex: 0 0 min(292px, 78vw);
+  scroll-snap-align: start;
+}
+/* Three or fewer works fill the row instead of scrolling. */
+.bp-row.is-static {
+  flex-wrap: wrap;
+  gap: 32px 18px;
+  padding-inline: 0;
+  overflow: visible;
+}
+.is-static .bp-group {
+  flex: var(--bp-count) 1 min(100%, calc(var(--bp-count) * 338px - 18px));
+  max-width: calc(var(--bp-count) * 448px - 18px);
+}
+.is-static .bp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+.bp-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--bp-ink);
+}
+.bp-page a.bp-card {
+  transition: transform 0.18s ease;
+}
+.bp-page a.bp-card:hover {
+  transform: translateY(-3px);
+  color: var(--bp-ink);
+}
+.bp-page .bp-latest a.bp-card:hover {
+  color: #fff;
+}
+.bp-page a.bp-card:hover,
+.bp-page a.bp-card:hover * {
+  text-decoration: none;
+}
+.bp-page :is(a, button, .bp-row):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--bp-ink);
+}
+.bp-poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--presenter-media-ratio, 4 / 5);
+  object-fit: cover;
+  background: #ece6e3;
+}
+.bp-poster-empty {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  color: #5f5357;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+.bp-card-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: calc(10% + 12px) 18px 20px;
+}
+.bp-logo {
+  position: absolute;
+  left: 18px;
+  top: 0;
+  width: 20%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  transform: translateY(-50%);
+  border: 4px solid #fff;
+  border-radius: 24%;
+  background: #fff;
+}
+.bp-logo-text {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.is-static .bp-logo {
+  width: 17%;
+}
+.bp-badge {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 9px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #ffd9d1;
+  color: #8a1f13;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.is-collaboration .bp-badge,
+.bp-card.is-collaboration .bp-badge {
+  background: #cfe5f1;
+  color: #17455f;
+}
+.bp-page .bp-name {
+  margin-top: 6px;
+  overflow: hidden;
+  color: inherit;
+  font-size: 21px;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-date {
+  margin-top: 2px;
+  color: #5f5357;
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* Latest cards sit straight on the dark hero. */
+.bp-latest .bp-card {
+  overflow: visible;
+  background: transparent;
+  color: #fff;
+}
+.bp-latest .bp-poster {
+  border-radius: 16px;
+}
+.bp-latest .bp-card-body {
+  padding: calc(10% + 10px) 0 0;
+}
+.bp-latest .bp-logo {
+  left: 5%;
+  border-width: 3px;
+}
+.bp-latest .bp-logo-text {
+  color: var(--bp-ink);
+}
+.bp-page .bp-latest .bp-name {
+  font-size: 18px;
+}
+.bp-latest .bp-date {
+  color: #e3cfd3;
+}
+
+@media (max-width: 800px) {
+  .bp-page {
+    --bp-gutter: 14px;
+  }
+  .bp-hero {
+    padding: 36px 0 44px;
+  }
+  .bp-hero-grid {
+    gap: 36px;
+  }
+  .bp-hero-copy,
+  .bp-latest {
+    flex-basis: 100%;
+  }
+  .bp-latest > div {
+    gap: 10px;
+  }
+  .bp-page .bp-latest .bp-name {
+    font-size: 14px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .bp-latest .bp-date {
+    font-size: 12px;
+  }
+  .bp-latest .bp-badge {
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+  .bp-section {
+    padding: 40px 0;
+  }
+  .bp-row {
+    gap: 28px;
+    margin-top: 22px;
+  }
+  .bp-cards {
+    gap: 12px;
+  }
+  .bp-row .bp-card {
+    flex-basis: min(250px, 66vw);
+  }
+  .bp-group-title {
+    font-size: 22px;
+  }
+}
+@media (max-width: 480px) {
+  .bp-page {
+    --bp-gutter: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-page a.bp-card {
+    transition: none;
+  }
+}
+
+/* Admin: the artist picker gets its own row, so the brand name field keeps its normal height. */
+.presenter-image-only-modal .form-grid {
+  align-items: start;
+}
+.presenter-image-only-modal .field:has(> .multi-artist-picker) {
+  grid-column: 1 / -1;
+}
+.presenter-category-note {
+  margin: 6px 0 0;
+  color: #a8321f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.presenter-category-tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #ffd9d1;
+  color: #8a1f13;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.presenter-category-tag.is-collaboration {
+  background: #cfe5f1;
+  color: #17455f;
+}
+.presenter-category-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 640px) {
+  .data-table .presenter-category-tag {
+    white-space: normal;
+    line-height: 1.35;
+  }
+}

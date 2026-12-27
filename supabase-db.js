@@ -22,6 +22,8 @@
     "videos",
   ];
   const knownIds = {};
+  // False only when loaded rows prove that the category migration has not run yet.
+  let presenterCategoryReady = true;
   const storageTimestamp = () => {
     const now = new Date(),
       pad = (value, size = 2) => String(value).padStart(size, "0");
@@ -203,6 +205,7 @@
       announcementVideo: r.announcement_video_url || "",
       mediaFit: r.media_fit || "contain",
       mediaPosition: r.media_position || "center",
+      category: r.category || "ambassador",
     }),
     videos: (r) => ({
       id: r.id,
@@ -299,6 +302,7 @@
       announcement_video_url: r.announcementVideo || null,
       media_fit: r.mediaFit || "contain",
       media_position: r.mediaPosition || "center",
+      category: r.category === "collaboration" ? "collaboration" : "ambassador",
     }),
     videos: (r) => ({
       id: r.id,
@@ -335,6 +339,7 @@
         continue;
       }
       if (error) throw error;
+      if (table === "presenters" && data.length) presenterCategoryReady = "category" in data[0];
       result[table] = data.map(mapFromDb[table]);
       knownIds[table] = new Set(data.map((row) => row.id));
     }
@@ -406,6 +411,11 @@
       const savedAwardSubtitles = table === "awards"
         ? new Map((existing || []).map(row => [row.id, row.subtitle]))
         : null;
+      if (table === "presenters" && existing?.length)
+        presenterCategoryReady = "category" in existing[0];
+      const savedCategories = table === "presenters"
+        ? new Map((existing || []).map(row => [row.id, row.category]))
+        : null;
       const prepared = await Promise.all(
         database[table].map(async (record) => {
           const copy = { ...record };
@@ -413,6 +423,9 @@
           if (Array.isArray(existingLinks)) copy.socialLinks = existingLinks;
           if (savedAwardSubtitles && copy.subtitle === undefined) {
             copy.subtitle = savedAwardSubtitles.get(record.id);
+          }
+          if (savedCategories && copy.category === undefined) {
+            copy.category = savedCategories.get(record.id);
           }
           for (const field of mediaFields) {
             if (!copy[field] || !String(copy[field]).startsWith("data:")) continue;
@@ -424,6 +437,8 @@
         }),
       );
       const rows = prepared.map(mapToDb[table]);
+      // Keep every other admin save working until the additive migration is installed.
+      if (table === "presenters" && !presenterCategoryReady) rows.forEach(row => delete row.category);
       const localIds = new Set(rows.map((row) => row.id));
       // Delete only records that this browser previously loaded. This prevents a
       // stale admin session from deleting records recently added by another admin.
@@ -433,8 +448,16 @@
         if (deleteError) throw deleteError;
       }
       if (rows.length) {
-        const { error } = await client.from(table).upsert(rows, { onConflict: "id" });
-        if (error) throw error;
+        let result = await client.from(table).upsert(rows, { onConflict: "id" });
+        // An empty legacy table cannot reveal its columns in select("*").
+        // Retry only a missing-category error; authorization and other failures still propagate.
+        if (table === "presenters" && ["PGRST204", "42703"].includes(result.error?.code)
+          && /['"]category['"]|presenters\.category/.test(result.error.message || "")) {
+          presenterCategoryReady = false;
+          rows.forEach(row => delete row.category);
+          result = await client.from(table).upsert(rows, { onConflict: "id" });
+        }
+        if (result.error) throw result.error;
       }
       await removeUnreferencedMedia(oldManagedRecords, prepared);
       knownIds[table] = new Set([
@@ -629,6 +652,7 @@
     signOut,
     session,
     isAdmin: () => client.rpc("is_admin"),
+    presenterCategoryReady: () => presenterCategoryReady,
     uploadEmbeddedMedia,
     removeAwardAssignment,
     upsertAwardAssignments,
