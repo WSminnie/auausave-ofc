@@ -2815,7 +2815,7 @@ openForm = function (type, id) {
       "beforeend",
       imageUploadTemplate(
         "announcementImage",
-        "โปสเตอร์ประกาศพรีเซนเตอร์จากแบรนด์",
+        "โปสเตอร์ประกาศพรีเซนเตอร์จากแบรนด์ (1080 × 1350 px · 4:5)",
         item.announcementImage || "",
       ),
     );
