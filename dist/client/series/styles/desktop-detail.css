@@ -1,6 +1,8 @@
 /* The common creator footer is the only mobile/tablet visual change in this file. */
 .series-detail-footer { background: #171717; color: #E8E8E8; padding: 32px 0 24px; font-family: "DM Sans", "Noto Sans Thai", sans-serif; }
-.series-footer-container { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+/* Footer content lines up with the site header; the divider spans the full screen. */
+.series-footer-container { --footer-gutter: max(clamp(14px, 2.5vw, 48px), (100% - 1600px) / 2); width: 100%; }
+.series-creator-row, .series-footer-meta { padding-inline: max(var(--footer-gutter), env(safe-area-inset-left, 0px)) max(var(--footer-gutter), env(safe-area-inset-right, 0px)); }
 .series-creator-row { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 720px); align-items: center; gap: 24px; }
 .series-detail-footer h2 { margin: 0; color: #FFF; font-size: 14px; line-height: 1.5; font-weight: 700; letter-spacing: normal; }
 .series-creator-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -14,8 +16,7 @@
 .series-footer-meta > span:last-child { display: inline-flex; align-items: center; gap: 8px; }
 .series-footer-heart { display: inline-block; width: 12px; height: 12px; background: currentColor; mask: url('../assets/icons/heart.svg') center / contain no-repeat; -webkit-mask: url('../assets/icons/heart.svg') center / contain no-repeat; }
 @media (max-width: 1023px) {
-  .series-detail-footer { padding: 20px max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
-  .series-footer-container { width: 100%; }
+  .series-detail-footer { padding: 20px 0 max(20px, env(safe-area-inset-bottom, 0px)); }
   .series-creator-row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .series-detail-footer h2 { text-align: center; font-size: 14px; }
   .series-creator-links { gap: 8px; }
@@ -24,6 +25,9 @@
   .series-footer-meta > span { white-space: nowrap; }
   .series-footer-meta > span:last-child { gap: 5px; }
   .series-footer-heart { width: 10px; height: 10px; }
+}
+@media (max-width: 700px) {
+  .series-footer-container { --footer-gutter: 12px; }
 }
 
 @media (min-width: 1024px) {
