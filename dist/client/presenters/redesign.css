@@ -168,7 +168,9 @@
   gap: 18px;
 }
 .bp-row .bp-card {
-  flex: 0 0 min(292px, 78vw);
+  /* Explicit widths stop WebKit sizing groups from full-size poster images. */
+  flex: 0 0 auto;
+  width: min(292px, 78vw);
   scroll-snap-align: start;
 }
 /* Three or fewer works fill the row instead of scrolling. */
@@ -185,6 +187,9 @@
 .is-static .bp-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+.is-static .bp-card {
+  width: auto;
 }
 
 .bp-card {
@@ -338,6 +343,9 @@
   .is-static .bp-cards {
     display: flex;
   }
+  .is-static .bp-card {
+    width: min(292px, 78vw);
+  }
   .is-static .bp-logo {
     width: 20%;
   }
@@ -453,7 +461,7 @@
     gap: 10px;
   }
   .bp-row .bp-card {
-    flex-basis: min(220px, 44vw);
+    width: min(220px, 44vw);
     border-radius: 14px;
   }
   .bp-page .bp-group-title {

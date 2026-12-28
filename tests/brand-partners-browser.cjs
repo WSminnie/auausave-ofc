@@ -4,14 +4,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 const http = require("node:http");
 const { execFileSync } = require("node:child_process");
-const { chromium } = require("playwright");
+const { chromium, webkit, devices } = require("playwright");
 const { fixtureHtml } = require("./prepare-brand-partners-browser.cjs");
 
 test("Brand Partners public page, mock admin saves and unchanged Home at four widths", async (t) => {
   const root = path.resolve(__dirname, "..");
   const output = path.join(root, "tmp", "brand-partners-qa");
   fs.mkdirSync(output, { recursive: true });
-  const html = fixtureHtml();
+  const useWebKit = process.env.BP_BROWSER === "webkit";
+  // Production uses HTTPS. WebKit upgrades loopback HTTP assets under this CSP,
+  // so omit it only from the Supabase-free local fixture.
+  const html = useWebKit
+    ? fixtureHtml().replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
+    : fixtureHtml();
   const baselineApp = execFileSync("git", ["show", "540d992:app.js"], { cwd: root, maxBuffer: 5e6 });
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
@@ -35,12 +40,12 @@ test("Brand Partners public page, mock admin saves and unchanged Home at four wi
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
-  const browser = await chromium.launch({ headless: true, channel: process.platform === "win32" ? "msedge" : undefined });
+  const browser = await (useWebKit ? webkit : chromium).launch({ headless: true, channel: !useWebKit && process.platform === "win32" ? "msedge" : undefined });
   t.after(() => browser.close());
   const origin = "http://127.0.0.1:" + server.address().port;
   const errors = [];
   const productionRequests = [];
-  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const context = await browser.newContext({ ...(useWebKit ? devices["iPhone 16 Pro Max"] : {}), reducedMotion: "reduce" });
   await context.route("**/*", (route) => {
     const url = route.request().url();
     if (/supabase/i.test(url)) productionRequests.push(url);
@@ -61,6 +66,18 @@ test("Brand Partners public page, mock admin saves and unchanged Home at four wi
       assert.deepEqual(await page.locator(".bp-latest .bp-name").allTextContents(), ["Future Partner", "Auau Partner", "SENKA"]);
       assert.equal(await page.locator('.is-collaboration .bp-row.is-static .bp-card').count(), 3);
       assert.equal(await page.locator('.is-collaboration [data-bp-scroll]').count(), 0);
+      // Real posters are much wider than the rendered cards. Once they load,
+      // Safari must not enlarge a group and leave an empty scrollable tail.
+      await page.locator('.bp-section .bp-poster').evaluateAll(images => images.forEach(image => { image.loading = "eager"; }));
+      await page.waitForFunction(() => [...document.querySelectorAll('.bp-section .bp-poster')].every(image => image.complete && image.naturalWidth > 0));
+      const oversizedGroups = await page.locator('.bp-group').evaluateAll(groups => groups.flatMap(group => {
+        const cards = [...group.querySelectorAll('.bp-card')];
+        const first = cards[0].getBoundingClientRect(), last = cards.at(-1).getBoundingClientRect();
+        const width = group.getBoundingClientRect().width;
+        const expected = Math.max(last.right - first.left, group.querySelector('.bp-group-title').getBoundingClientRect().width);
+        return width > expected + 1 ? [{ title: group.querySelector('.bp-group-title').textContent, width, expected }] : [];
+      }));
+      assert.deepEqual(oversizedGroups, [], "Loaded posters must not add blank scroll space after a group");
       const layout = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
         posters: [...document.querySelectorAll(".bp-section .bp-poster")].map((el) => { const r = el.getBoundingClientRect(); return r.width / r.height; }),
