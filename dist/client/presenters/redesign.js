@@ -3,12 +3,27 @@
   "use strict";
   // Rows saved before the category existed, and any unknown value, stay with the ambassadors.
   const categories = [
-    { id: "ambassador", label: "Ambassadors & Presenters", title: "AMBASSADORS & PRESENTERS" },
-    { id: "collaboration", label: "Brand Collaboration", title: "BRAND COLLABORATION" },
+    { id: "ambassador", name: "Ambassadors & Presenters" },
+    { id: "collaboration", name: "Brand Collaboration" },
+    { id: "trusted", name: "Trusted by" },
   ];
+  // Headings come from the admin page. An empty heading falls back to the built-in name.
+  categories.forEach((entry) =>
+    Object.defineProperties(entry, {
+      label: { enumerable: true, get: () => savedCopy(entry.id).title || entry.name },
+      title: {
+        enumerable: true,
+        get: () => savedCopy(entry.id).title || entry.name.toUpperCase(),
+      },
+      description: { enumerable: true, get: () => savedCopy(entry.id).description || "" },
+    }),
+  );
   const CAROUSEL_FROM = 4;
+  function savedCopy(id) {
+    return pageText("presenters")?.sections?.[id] || {};
+  }
   const categoryId = (item) =>
-    item?.category === "collaboration" ? "collaboration" : "ambassador";
+    ["collaboration", "trusted"].includes(item?.category) ? item.category : "ambassador";
   const inCategory = (items, id) => items.filter((item) => categoryId(item) === id);
   const esc = (value) => escapePageText(String(value ?? ""));
   const webUrl = (value) =>
@@ -61,6 +76,9 @@
   const arrow = (direction) =>
     `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="${direction < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"/></svg>`;
 
+  const heading = (entry) =>
+    `<div class="bp-section-copy"><h2>${esc(entry.title)}</h2>${entry.description ? `<p>${esc(entry.description)}</p>` : ""}</div>`;
+
   function section(category) {
     const items = inCategory(db.presenters, category.id);
     if (!items.length) return "";
@@ -68,7 +86,7 @@
     const controls = carousel
       ? `<div class="bp-arrows"><button type="button" data-bp-scroll="-1" aria-label="Previous brands">${arrow(-1)}</button><button type="button" data-bp-scroll="1" aria-label="Next brands">${arrow(1)}</button></div>`
       : "";
-    return `<section class="bp-section is-${category.id}" data-bp-section="${category.id}"><div class="container bp-section-head"><h2>${esc(category.title)}</h2>${controls}</div><div class="${carousel ? "bp-row" : "container bp-row is-static"}"${carousel ? ` tabindex="0" role="region" aria-label="${esc(category.label)}"` : ""}>${groups(
+    return `<section class="bp-section is-${category.id}" data-bp-section="${category.id}"><div class="container bp-section-head">${heading(category)}${controls}</div><div class="${carousel ? "bp-row" : "container bp-row is-static"}"${carousel ? ` tabindex="0" role="region" aria-label="${esc(category.label)}"` : ""}>${groups(
       items,
     )
       .map(
@@ -80,7 +98,7 @@
 
   function markup() {
     const content = pageText("presenters");
-    // Newest three by date from both categories.
+    // Newest three by date from every category.
     const latest = [...orderedPresenters()]
       .sort((a, b) => presenterDateValue(b) - presenterDateValue(a))
       .slice(0, 3);
@@ -131,8 +149,49 @@
     });
   }
 
+  /* Admin: heading and description of each section. */
+  function adminSections() {
+    return `<div class="bp-admin-sections"><h3>หัวข้อแต่ละ section</h3><ul>${categories
+      .map(
+        (entry) =>
+          `<li><i class="is-${entry.id}" aria-hidden="true"></i><div><b>${esc(entry.title)}</b><p${entry.description ? "" : ' class="is-empty"'}>${esc(entry.description || "ยังไม่มีคำอธิบาย")}</p></div><button type="button" class="btn outline" onclick="BrandPartners.editSection('${entry.id}')" aria-label="แก้ไข ${esc(entry.title)}">แก้ไข</button></li>`,
+      )
+      .join("")}</ul></div>`;
+  }
+
+  function editSection(id) {
+    const entry = categories.find((item) => item.id === id);
+    if (!entry) return;
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2>แก้ไข ${esc(entry.title)}</h2><button class="close" onclick="closeModal()" aria-label="ปิด">×</button></div><form onsubmit="BrandPartners.saveSection(event,'${id}')"><div class="form-grid"><div class="field full"><label for="bp-section-title">หัวข้อ</label><input id="bp-section-title" name="title" maxlength="80" required value="${esc(entry.title)}"></div><div class="field full"><label for="bp-section-description">คำอธิบาย (ไม่บังคับ)</label><textarea id="bp-section-description" name="description" rows="3" maxlength="300">${esc(entry.description)}</textarea><small class="form-help">แสดงเป็นตัวเล็กใต้หัวข้อในหน้าบ้าน เว้นว่างไว้ถ้าไม่ต้องการแสดง</small></div></div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit">บันทึกข้อความ</button></div></form></div></div>`,
+    );
+  }
+
+  function saveSection(event, id) {
+    event.preventDefault();
+    const entry = categories.find((item) => item.id === id),
+      form = new FormData(event.currentTarget),
+      title = String(form.get("title") || "").trim(),
+      current = pageText("presenters");
+    return persistPageCopy(event.currentTarget, "presenters", {
+      ...current,
+      sections: {
+        ...current.sections,
+        [id]: {
+          // An untouched default stays a default, so the hero button keeps its normal casing.
+          title: title === entry.name.toUpperCase() ? "" : title,
+          description: String(form.get("description") || "").trim(),
+        },
+      },
+    });
+  }
+
   window.BrandPartners = {
     categories,
+    adminSections,
+    editSection,
+    saveSection,
     categoryId,
     inCategory,
     label: (item) => categories.find((category) => category.id === categoryId(item)).label,

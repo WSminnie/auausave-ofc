@@ -302,7 +302,7 @@
       announcement_video_url: r.announcementVideo || null,
       media_fit: r.mediaFit || "contain",
       media_position: r.mediaPosition || "center",
-      category: r.category === "collaboration" ? "collaboration" : "ambassador",
+      category: ["collaboration", "trusted"].includes(r.category) ? r.category : "ambassador",
     }),
     videos: (r) => ({
       id: r.id,

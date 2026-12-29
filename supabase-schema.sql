@@ -142,7 +142,7 @@ create table if not exists public.presenters (
   logo_url text, announcement_image_url text, announcement_video_url text,
   media_fit text default 'contain' check (media_fit in ('contain','cover')),
   media_position text default 'center' check (media_position in ('top','center','bottom')),
-  category text not null default 'ambassador' check (category in ('ambassador','collaboration')),
+  category text not null default 'ambassador' check (category in ('ambassador','collaboration','trusted')),
   created_at timestamptz default now()
 );
 

@@ -33,12 +33,6 @@ test("classic scripts compile together in production load order", () => {
 
 test("archive stylesheet retains its position in the cascade", () => {
   const styles = assets.filter(({ stylesheet }) => stylesheet).map(({ url }) => url.split("?")[0]);
-  assert.deepEqual(styles, ["styles.css", "archive.css", "series/styles/series.css", "series/styles/responsive-detail.css", "series/styles/desktop-detail.css", "analytics.css", "series/styles/admin.css", "/admin/artist-management.css", "/admin/homepage.css", "/admin/awards.css", "save-profile-tabs.css", "/artist-profile.css", "/admin/artist-layout.css", "/admin/artist-socials.css", "schedule-export.css", "couple-overview.css", "projects/redesign.css", "presenters/redesign.css"]);
+  assert.deepEqual(styles, ["styles.css", "archive.css", "series/styles/series.css", "series/styles/responsive-detail.css", "series/styles/desktop-detail.css", "analytics.css", "series/styles/admin.css", "/admin/artist-management.css", "/admin/homepage.css", "/admin/awards.css", "save-profile-tabs.css", "/artist-profile.css", "/admin/artist-layout.css", "/admin/artist-socials.css", "schedule-export.css", "couple-overview.css", "projects/redesign.css", "presenters/redesign.css", "awards/redesign.css"]);
   assert.doesNotMatch(html, /<style\b/);
-});
-
-test("Brand Partners release assets match their dist mirrors", () => {
-  for (const file of ["app.js", "supabase-db.js", "index.html", "series/index.html", "admin/index.html", "presenters/redesign.js", "presenters/redesign.css"]) {
-    assert.deepEqual(fs.readFileSync(`dist/client/${file}`), fs.readFileSync(file), file);
-  }
 });

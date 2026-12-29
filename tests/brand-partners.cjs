@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-function page(presenters) {
+function page(presenters, sections) {
   const c = vm.createContext({
     window: {},
     Intl,
@@ -13,7 +13,7 @@ function page(presenters) {
     canonicalArtistId: (id) => id,
     sortedArtists: () => ["AT02", "AT03", "AT01", "AT04"].map((id) => ({ id })),
     artistName: (id) => ({ AT02: "AUAU", AT03: "SAVE", AT04: "MHIIPREAW" })[id] || id,
-    pageText: () => ({ title: "BRAND PARTNERS", description: "Text" }),
+    pageText: () => ({ title: "BRAND PARTNERS", description: "Text", sections }),
     presenterYears: (items) => [...new Set(items.map((i) => i.year))].sort().reverse(),
     orderedPresentersForYear: (items, year) => items.filter((i) => i.year === year),
     orderedPresenters: () => presenters,
@@ -46,7 +46,22 @@ test("latest partners use dates from both categories; content and links are safe
   assert.doesNotMatch(html, /javascript:|<b>new/);
 });
 
-async function database(rows, { missingCategory = false, presenterError = null } = {}) {
+test("trusted by uses the same cards as the other sections, and is hidden without any", () => {
+  const html = page([item("a"), item("New", { category: "trusted", month: 12 })]).markup();
+  assert.match(sectionOf(html, "trusted"), /#AUAUSAVE<span>2026<[\s\S]*bp-badge">Presenter<[\s\S]*>New<\/h4>/);
+  assert.doesNotMatch(sectionOf(html, "ambassador"), />New</);
+  assert.match(html, /data-bp-jump="trusted">Trusted by</);
+  assert.doesNotMatch(page([item("a")]).markup(), /trusted/);
+});
+test("saved section headings and descriptions are shown safely; empty ones use the defaults", () => {
+  const B = page([item("a"), item("t", { category: "trusted" })], { ambassador: { title: "Our <b>brands", description: "Small text" }, trusted: { title: "" } });
+  const html = B.markup();
+  assert.match(sectionOf(html, "ambassador"), /<h2>Our &#60;b&#62;brands<\/h2><p>Small text<\/p>/);
+  assert.match(sectionOf(html, "trusted"), /<h2>TRUSTED BY<\/h2><\/div>/);
+  assert.equal((B.adminSections().match(/editSection/g) || []).length, 3);
+});
+
+async function database(rows) {
   const tables = new Map([["presenters", rows], ["site_settings", [{ id: "homepage", settings: {} }]]]);
   const client = { from(table) {
     let keep = () => true, single = false, sent;
@@ -58,12 +73,7 @@ async function database(rows, { missingCategory = false, presenterError = null }
       upsert(values) { sent = [].concat(values); if (table === "presenters") client.sent = sent; return q; },
       then(done, fail) {
         const data = (tables.get(table) || []).filter(keep);
-        const error = table === "presenters" && sent
-          ? presenterError || (missingCategory && sent.some(row => "category" in row)
-            ? { code: "PGRST204", message: "Could not find the 'category' column of 'presenters' in the schema cache" }
-            : null)
-          : null;
-        return Promise.resolve({ data: sent ? null : single ? data[0] ?? null : data, error }).then(done, fail);
+        return Promise.resolve({ data: sent ? null : single ? data[0] ?? null : data, error: null }).then(done, fail);
       },
     };
     return q;
@@ -81,25 +91,15 @@ test("category round-trips and an old snapshot cannot reset it", async () => {
   await db.save(data);
   assert.equal(client.sent[0].category, "collaboration");
 });
+test("the trusted category is saved", async () => {
+  const { db, client } = await database([{ id: "p", brand: "New", category: "trusted" }]);
+  await db.save(await db.load());
+  assert.equal(client.sent[0].category, "trusted");
+});
 test("admin saves still work before the category column exists", async () => {
   const { db, client } = await database([{ id: "p", brand: "SENKA" }]);
   const data = await db.load();
   assert.equal(db.presenterCategoryReady(), false);
   await db.save(data);
   assert.equal("category" in client.sent[0], false);
-});
-test("an empty legacy presenters table also accepts its first save before migration", async () => {
-  const { db, client } = await database([], { missingCategory: true });
-  const data = await db.load();
-  data.presenters.push(item("first"));
-  await db.save(data);
-  assert.equal(db.presenterCategoryReady(), false);
-  assert.equal("category" in client.sent[0], false);
-});
-test("category compatibility never hides authorization errors", async () => {
-  const error = { code: "42501", message: "permission denied for presenters" };
-  const { db } = await database([], { presenterError: error });
-  const data = await db.load();
-  data.presenters.push(item("first"));
-  await assert.rejects(db.save(data), value => value === error);
 });

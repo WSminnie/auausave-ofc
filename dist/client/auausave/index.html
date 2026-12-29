@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>AUAUSAVE Profile</title>
+  <meta property="og:title" content="AUAUSAVE Profile" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://auausaveth.com/auausave" />
+  <meta name="twitter:title" content="AUAUSAVE Profile" />
+  <script>
+    const entry = new URL('/', location.origin);
+    entry.search = location.search;
+    entry.hash = location.hash;
+    entry.searchParams.set('__page', 'auausave');
+    location.replace(entry.href);
+  </script>
+</head>
+<body><a href="/?__page=auausave">เปิดหน้า auausave</a></body>
+</html>

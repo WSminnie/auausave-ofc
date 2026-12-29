@@ -421,6 +421,8 @@ function ensureUnifiedPageContent() {
       title: String(saved?.title || defaults.title).trim() || defaults.title,
       description: String(saved?.description ?? defaults.description).trim(),
       updatedAt: Number(saved?.updatedAt) || 0,
+      // Section headings of the Presenters page; defaults live in presenters/redesign.js.
+      ...(page === "presenters" ? { sections: { ...saved?.sections } } : {}),
     };
   });
   db.siteSettings.pageContent ||= {};
@@ -2198,7 +2200,7 @@ function admin() {
     .map(([k, v]) => `<div class="stat"><b>${db[k].length}</b><span>${v.label}</span></div>`)
     .join(
       "",
-    )}</div><section class="panel"><div class="panel-head"><h2>ข้อมูลทั้งหมด</h2><span style="color:var(--muted)">${items.length} รายการ</span></div><table class="data-table"><thead><tr>${c.cols.map((x) => `<th>${x}</th>`).join("")}<th>จัดการ</th></tr></thead><tbody>${items.map((x) => `<tr>${rowCells(adminTab, x)}<td><div class="actions"><button class="icon-btn" onclick="openForm('${adminTab}','${x.id}')">✎</button><button class="icon-btn" onclick="removeItem('${adminTab}','${x.id}')">⌫</button></div></td></tr>`).join("")}</tbody></table>${!items.length ? '<div class="empty">ยังไม่มีข้อมูล</div>' : ""}</section></main></div></div>`;
+    )}</div><section class="panel"><div class="panel-head"><h2>ข้อมูลทั้งหมด</h2><span style="color:var(--muted)">${items.length} รายการ</span></div><table class="data-table"><thead><tr>${c.cols.map((x) => `<th>${x}</th>`).join("")}<th>จัดการ</th></tr></thead><tbody>${items.map((x) => `<tr>${rowCells(adminTab, x)}<td><div class="actions"><button class="icon-btn" onclick="openForm('${adminTab}',${adminTab === "awards" ? awardAdminJs(x.id) : `'${x.id}'`})">✎</button><button class="icon-btn" onclick="removeItem('${adminTab}',${adminTab === "awards" ? awardAdminJs(x.id) : `'${x.id}'`})">⌫</button></div></td></tr>`).join("")}</tbody></table>${!items.length ? '<div class="empty">ยังไม่มีข้อมูล</div>' : ""}</section></main></div></div>`;
 }
 let adminMonth = new Date().toISOString().slice(0, 7),
   adminEventFilter = "all";
@@ -2701,7 +2703,7 @@ function openForm(type, id) {
     item = id ? db[type].find((x) => x.id === id) : {};
   document.body.insertAdjacentHTML(
     "beforeend",
-    `<div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2>${id ? "แก้ไข" : "เพิ่ม"}${c.label}</h2><button class="close" onclick="closeModal()">×</button></div><form onsubmit="submitForm(event,'${type}','${id || ""}')"><div class="form-grid">${c.fields
+    `<div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><h2>${id ? "แก้ไข" : "เพิ่ม"}${c.label}</h2><button class="close" onclick="closeModal()">×</button></div><form onsubmit="submitForm(event,'${type}',${type === "awards" ? awardAdminJs(id || "") : `'${id || ""}'`})"><div class="form-grid">${c.fields
       .map(([key, label, kind, isRequired = true]) => {
         let val = item[key] || "";
         if (type === "artists" && key === "birth") val = legacyBirthToDateInput(val);
@@ -2710,7 +2712,7 @@ function openForm(type, id) {
           return `<div class="field"><label>${label}</label><select name="${key}"${required}><option value="">เลือกศิลปิน</option>${sortedArtists()
             .map(
               (a) =>
-                `<option value="${a.id}" ${sameArtistId(val, a.id) ? "selected" : ""}>${a.name}</option>`,
+                `<option value="${type === "awards" ? escapePageText(a.id) : a.id}" ${sameArtistId(val, a.id) ? "selected" : ""}>${type === "awards" ? escapePageText(a.name) : a.name}</option>`,
             )
             .join("")}</select></div>`;
         if (kind === "presenterCategory") {
@@ -2909,6 +2911,9 @@ function submitForm(e, type, id) {
       if (typeof value === "string") data[key] = value.trim();
     }
     if (formData.has("subtitle")) data.subtitle = data.subtitle || null;
+    // Clear the legacy fallback before save() normalizes and restores cached images.
+    if (id && formData.has("image") && !data.image && db.siteSettings?.awardImages)
+      delete db.siteSettings.awardImages[id];
   }
   if (type === "events") {
     data.eventStatus = normalizeEventStatus(formData.get("eventStatus"));
@@ -3355,10 +3360,10 @@ openForm = function (type, id) {
   const select = document.querySelector('#modal select[name="artistId"]');
   if (!select) return;
   const selected = (item.artistId ? [item.artistId] : []).map(canonicalArtistId);
-  select.outerHTML = `<div class="multi-artist-picker" data-multi-artist-picker><p>เลือกได้มากกว่า 1 ศิลปิน</p><input type="hidden" name="artistId" value="${canonicalArtistId(item.artistId || "")}">${sortedArtists()
+  select.outerHTML = `<div class="multi-artist-picker" data-multi-artist-picker${type === "awards" ? " data-award-artist-picker" : ""}><p>เลือกได้มากกว่า 1 ศิลปิน</p><input type="hidden" name="artistId" value="${type === "awards" ? escapePageText(canonicalArtistId(item.artistId || "")) : canonicalArtistId(item.artistId || "")}">${sortedArtists()
     .map(
       (artist) =>
-        `<label><input type="checkbox" name="artistChoice" value="${artist.id}" ${selected.includes(canonicalArtistId(artist.id)) ? "checked" : ""} onchange="syncMultiArtistSelection(this)"><span>${escapePageText(sameArtistId(artist.id, "duo") ? "#AUAUSAVE" : artist.name)}${sameArtistId(artist.id, "duo") ? "<small>เพิ่มให้ AUAU และ SAVE อัตโนมัติ</small>" : ""}</span></label>`,
+        `<label><input type="checkbox" name="artistChoice" value="${type === "awards" ? escapePageText(artist.id) : artist.id}" ${selected.includes(canonicalArtistId(artist.id)) ? "checked" : ""} onchange="syncMultiArtistSelection(this)"><span>${escapePageText(sameArtistId(artist.id, "duo") ? "#AUAUSAVE" : artist.name)}${sameArtistId(artist.id, "duo") ? "<small>เพิ่มให้ AUAU และ SAVE อัตโนมัติ</small>" : ""}</span></label>`,
     )
     .join("")}</div>`;
   syncMultiArtistSelection();
@@ -3375,6 +3380,21 @@ function syncMultiArtistSelection(changed) {
   if (changed?.checked && !sameArtistId(changed.value, "duo")) {
     const duo = checks.find((check) => sameArtistId(check.value, "duo"));
     if (duo) duo.checked = false;
+  }
+  if (picker.hasAttribute("data-award-artist-picker")) {
+    const duo = checks.find((check) => sameArtistId(check.value, "duo"));
+    checks.filter((check) => sameArtistId(check.value, "auau") || sameArtistId(check.value, "save"))
+      .forEach((check) => {
+        if (duo?.checked) {
+          check.checked = true;
+          check.disabled = true;
+          check.dataset.awardDuoDerived = "true";
+        } else {
+          if (check.dataset.awardDuoDerived) check.checked = false;
+          check.disabled = false;
+          delete check.dataset.awardDuoDerived;
+        }
+      });
   }
   const selected = checks
     .filter((check) => check.checked)
@@ -3515,7 +3535,7 @@ admin = function () {
   const type = adminTab,
     page = type === "presenters" ? "presenters" : "awards";
   sortYearlyRecordsByDate(type);
-  document
+  if (type === "presenters") document
     .querySelector(".admin-main .admin-top")
     ?.insertAdjacentHTML("afterend", yearlyOrderPanel(type));
   const selected = yearlyAdminTabs[type];
@@ -5755,10 +5775,11 @@ const ARTIST_BUILDER_CORE = [
 ];
 
 function artistBuilderDefaults(artistId) {
-  return ARTIST_BUILDER_CORE.map((section) => ({
+  const defaults = ARTIST_BUILDER_CORE.map((section) => ({
     ...section,
     visible: section.id === "personal" ? !sameArtistId(artistId, "duo") : section.visible,
   }));
+  return defaults;
 }
 
 function activeArtistBuilderSections(sections) {
@@ -8889,7 +8910,7 @@ renderPageLanguageSettings = function (onlyPage = "") {
       awards: "Awards",
     },
     content = db.siteSettings.pageCopy[onlyPage];
-  return `<section class="panel unified-page-content-settings" data-page-content-settings="${onlyPage}"><div class="panel-head"><div><small>PAGE CONTENT</small><h2>หัวข้อและคำอธิบายหน้า ${labels[onlyPage]}</h2><p class="master-note">กรอกภาษาใดก็ได้ตามที่ต้องการ ข้อความนี้เป็นข้อมูลชุดเดียวที่หน้าบ้านนำไปแสดง</p></div><button class="btn outline" onclick="openUnifiedPageContentEditor('${onlyPage}')">แก้ไขข้อความ</button></div><div class="unified-page-content-preview"><small>PREVIEW</small><h3>${escapePageText(content.title)}</h3><p>${escapePageText(content.description)}</p></div></section>`;
+  return `<section class="panel unified-page-content-settings" data-page-content-settings="${onlyPage}"><div class="panel-head"><div><small>PAGE CONTENT</small><h2>หัวข้อและคำอธิบายหน้า ${labels[onlyPage]}</h2><p class="master-note">กรอกภาษาใดก็ได้ตามที่ต้องการ ข้อความนี้เป็นข้อมูลชุดเดียวที่หน้าบ้านนำไปแสดง</p></div><button class="btn outline" onclick="openUnifiedPageContentEditor('${onlyPage}')">แก้ไขข้อความ</button></div><div class="unified-page-content-preview"><small>PREVIEW</small><h3>${escapePageText(content.title)}</h3><p>${escapePageText(content.description)}</p></div>${onlyPage === "presenters" ? BrandPartners.adminSections() : ""}</section>`;
 };
 function openUnifiedPageContentEditor(page) {
   ensureUnifiedPageContent();
@@ -8909,15 +8930,17 @@ async function saveUnifiedPageContent(event, page) {
   event.preventDefault();
   ensureUnifiedPageContent();
   const formElement = event.currentTarget,
-    button = formElement.querySelector('[type="submit"]'),
-    form = new FormData(formElement),
-    defaults = UNIFIED_PAGE_CONTENT_DEFAULTS[page],
-    previous = structuredClone(db.siteSettings.pageCopy[page]);
-  db.siteSettings.pageCopy[page] = {
-    title: String(form.get("title") || "").trim() || defaults.title,
+    form = new FormData(formElement);
+  await persistPageCopy(formElement, page, {
+    ...db.siteSettings.pageCopy[page],
+    title: String(form.get("title") || "").trim() || UNIFIED_PAGE_CONTENT_DEFAULTS[page].title,
     description: String(form.get("description") || "").trim(),
-    updatedAt: Date.now(),
-  };
+  });
+}
+async function persistPageCopy(formElement, page, next) {
+  const button = formElement.querySelector('[type="submit"]'),
+    previous = structuredClone(db.siteSettings.pageCopy[page]);
+  db.siteSettings.pageCopy[page] = { ...next, updatedAt: Date.now() };
   ensureUnifiedPageContent();
   button.disabled = true;
   button.textContent = "กำลังบันทึก...";
@@ -9177,125 +9200,21 @@ function awardPlacement(award, mainId, subsectionId = "") {
       (assignment.subsectionId || "") === (subsectionId || ""),
   );
 }
-function sortedSectionAwards(items) {
-  const value = (item) =>
-    (Number(item.year) || 0) * 10000 + (Number(item.month) || 0) * 100 + (Number(item.day) || 0);
-  return [...items].sort(
-    (a, b) =>
-      value(b) - value(a) ||
-      (Number(a.displayOrder) || 999999) - (Number(b.displayOrder) || 999999) ||
-      String(a.title || "").localeCompare(String(b.title || "")),
-  );
-}
-function awardTags(item) {
-  const sections = awardPlacements(item)
-    .flatMap((assignment) => [
-      awardSectionById(assignment.mainSectionId),
-      awardSectionById(assignment.subsectionId),
-    ])
-    .filter((section) => section && section.active);
-  return [...new Map(sections.map((section) => [section.id, section])).values()]
-    .map((section) => `<span class="award-section-tag">${escapePageText(section.name)}</span>`)
-    .join("");
-}
-/**
- * @typedef {object} Award
- * @property {string} id
- * @property {string} title
- * @property {string|null} [subtitle]
- * @property {string} [org]
- * @property {string} [source]
- */
 
-/** @param {Award} item */
-function awardPublicCard(item, expanded = false) {
-  const title = escapePageText(item.title || "");
-  const subtitle = item.subtitle?.trim();
-  const image = awardImage(item);
-  const source = item.source && `<a class="source-link" href="${escapePageText(item.source)}" target="_blank" rel="noopener noreferrer">${expanded ? "View Source" : "View Details"}</a>`;
-  const action = subtitle && !expanded
-    ? '<button type="button" class="source-link award-details-button" onclick="openAwardDetails(this)">View Details</button>'
-    : source;
-  return `<article class="award award-list-card" data-award-id="${escapePageText(item.id)}">
-    ${image ? `<div class="award-list-media"><img class="award-image" src="${escapePageText(image)}" alt="${title}"></div>` : ""}
-    <div class="award-section-tags">${awardTags(item)}</div>
-    <div class="award-list-title"><h3${expanded ? ' id="award-detail-title"' : ""}>${title}</h3>${subtitle ? `<p class="award-subtitle">${escapePageText(subtitle)}</p>` : ""}</div>
-    <footer class="award-list-footer"><div class="award-list-meta"><p>${escapePageText(item.org || "")}</p><time class="award-date">${escapePageText(awardDisplayDate(item, "short"))}</time></div>${action || ""}</footer>
-  </article>`;
-}
-
-function openAwardDetails(button) {
-  const card = button.closest("[data-award-id]");
-  const item = db.awards.find((award) => award.id === card?.dataset.awardId);
-  if (!item) return;
-  const cardWidth = card.getBoundingClientRect().width;
-  const imageWidth = card.querySelector(".award-image")?.getBoundingClientRect().width ?? 0;
-  closeModal();
-  document.body.insertAdjacentHTML("beforeend", `<dialog id="modal" class="award-detail-dialog" aria-labelledby="award-detail-title" style="width:${cardWidth}px;--award-detail-image-width:${imageWidth}px"><button type="button" class="close" aria-label="ปิด" onclick="closeModal()">×</button>${awardPublicCard(item, true)}</dialog>`);
-  const dialog = document.getElementById("modal");
-  dialog.addEventListener("close", () => dialog.remove(), { once: true });
-  dialog.showModal();
-}
-let activeAwardMain = "award-section-auausave",
-  activeAwardSub = "all";
-function renderAwardBrowser() {
-  ensureAwardSections();
-  const host = document.querySelector("[data-award-browser]");
-  if (!host) return;
-  const mains = awardMainSections(true);
-  if (!mains.some((item) => item.id === activeAwardMain))
-    activeAwardMain = mains.find((item) => item.slug === "auausave")?.id || mains[0]?.id || "";
-  const subs = awardSubsections(activeAwardMain, true);
-  if (activeAwardSub !== "all" && !subs.some((item) => item.id === activeAwardSub))
-    activeAwardSub = "all";
-  const awards = sortedSectionAwards(
-    (db.awards || []).filter((item) => awardHasPlacement(item, activeAwardMain, activeAwardSub)),
-  );
-  host.innerHTML = `<nav class="award-main-filters" aria-label="Award sections">${mains.map((item) => `<button class="chip ${item.id === activeAwardMain ? "active" : ""}" onclick="selectAwardMain('${item.id}')">${escapePageText(item.name)}</button>`).join("")}</nav>${subs.length ? `<nav class="award-sub-filters" aria-label="Award subsections"><button class="chip ${activeAwardSub === "all" ? "active" : ""}" onclick="selectAwardSub('all')">ALL</button>${subs.map((item) => `<button class="chip ${item.id === activeAwardSub ? "active" : ""}" onclick="selectAwardSub('${item.id}')">${escapePageText(item.name)}</button>`).join("")}</nav>` : ""}<div class="award-grid award-list-grid">${awards.map((item) => awardPublicCard(item)).join("") || '<div class="empty">ยังไม่มีข้อมูลรางวัลใน Section นี้</div>'}</div>`;
-}
-function selectAwardMain(id) {
-  activeAwardMain = id;
-  activeAwardSub = "all";
-  renderAwardBrowser();
-}
-function selectAwardSub(id) {
-  activeAwardSub = id;
-  renderAwardBrowser();
-}
-const listingBeforeAwardSections = listing;
+const listingBeforeAwardsPage = listing;
 listing = function (type) {
-  listingBeforeAwardSections(type);
-  if (type !== "awards") return;
-  activeAwardMain = "award-section-auausave";
-  activeAwardSub = "all";
-  const container = document.querySelector("main .page-hero + .section .container");
-  if (container) {
-    container.innerHTML = "<div data-award-browser></div>";
-    renderAwardBrowser();
-  }
+  if (type !== "awards") return listingBeforeAwardsPage(type);
+  app.innerHTML = nav("awards") + deferContentImages(AwardsPage.markup()) + footer();
+  AwardsPage.bind(app);
 };
-function awardSectionAdminPanel() {
-  ensureAwardSections();
-  const rows = awardMainSections(false).flatMap((main) => [
-    main,
-    ...awardSubsections(main.id, false),
-  ]);
-  return `<section class="panel award-sections-admin"><div class="panel-head"><div><small>AWARD SECTIONS</small><h2>จัดการ Section รางวัล</h2><p class="master-note">รองรับ Section หลักและ Section ย่อยรวมไม่เกิน 2 ระดับ ระบบสร้าง Slug ที่ไม่ซ้ำให้อัตโนมัติ</p></div><button class="btn" onclick="openAwardSectionForm()">+ เพิ่ม Section</button></div><div class="award-section-admin-list">${rows
-    .map((section) => {
-      const child = Boolean(section.parentId);
-      return `<article class="${child ? "is-child" : ""}"><div><small>${child ? "SUBSECTION" : "MAIN SECTION"} · /${escapePageText(section.slug)}</small><strong>${escapePageText(section.name)}</strong></div><span class="section-status ${section.active ? "active" : ""}">${section.active ? "Active" : "Inactive"}</span><span>ลำดับ ${section.displayOrder}</span><div class="actions"><button class="icon-btn" onclick="moveAwardSection('${section.id}',-1)">↑</button><button class="icon-btn" onclick="moveAwardSection('${section.id}',1)">↓</button><button class="icon-btn" onclick="toggleAwardSection('${section.id}')">${section.active ? "ปิด" : "เปิด"}</button><button class="icon-btn" onclick="openAwardSectionForm('${section.id}')">✎</button><button class="icon-btn" onclick="removeAwardSection('${section.id}')">⌫</button></div></article>`;
-    })
-    .join("")}</div></section>`;
-}
+
 function openAwardSectionForm(id = "") {
   ensureAwardSections();
   const item = awardSectionById(id) || {},
     parents = awardMainSections(false).filter((section) => section.id !== id);
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    `<div class="modal-backdrop" id="modal"><div class="modal"><div class="modal-head"><div><small>AWARD SECTIONS</small><h2>${id ? "แก้ไข" : "เพิ่ม"} Section</h2></div><button class="close" onclick="closeModal()">×</button></div><form onsubmit="saveAwardSection(event,'${id}')"><div class="form-grid"><div class="field"><label>Section Name</label><input name="name" value="${escapePageText(item.name || "")}" required></div><div class="field"><label>Parent Section</label><select name="parentId"><option value="">— Section หลัก —</option>${parents.map((parent) => `<option value="${parent.id}" ${item.parentId === parent.id ? "selected" : ""}>${escapePageText(parent.name)}</option>`).join("")}</select><small>เลือก Parent ได้เฉพาะ Section หลัก</small></div><div class="field"><label>Display Order</label><input name="displayOrder" type="number" min="0" value="${Number(item.displayOrder) || 1}" required></div><div class="field"><label>การแสดงผล</label><select name="active"><option value="true" ${item.active !== false ? "selected" : ""}>Active</option><option value="false" ${item.active === false ? "selected" : ""}>Inactive</option></select></div></div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit">บันทึก Section</button></div></form></div></div>`,
-  );
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="modal"><div class="modal award-section-modal"><div class="modal-head"><h2>${id ? "แก้ไข" : "เพิ่ม"} Section</h2><button type="button" class="close" aria-label="ปิดหน้าต่าง" onclick="closeModal()">×</button></div><form onsubmit="saveAwardSection(event,${awardAdminJs(id)})"><div class="form-grid"><div class="field full"><label for="award-section-name">ชื่อ Section</label><input id="award-section-name" name="name" value="${escapePageText(item.name || "")}" required></div><div class="field full"><label for="award-section-parent">อยู่ภายใต้</label><select id="award-section-parent" name="parentId"><option value="">ไม่มี (เป็น Section หลัก)</option>${parents.map((parent) => `<option value="${escapePageText(parent.id)}" ${item.parentId === parent.id ? "selected" : ""}>${escapePageText(parent.name)}</option>`).join("")}</select></div><div class="field full"><input type="hidden" name="active" value="${item.active !== false}"><button type="button" class="award-switch" role="switch" aria-checked="${item.active !== false}" onclick="const on=this.getAttribute('aria-checked')!=='true';this.setAttribute('aria-checked',on);this.form.elements.active.value=on"><span aria-hidden="true"></span>แสดงบนเว็บ</button></div></div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit">บันทึก Section</button></div></form></div></div>`);
 }
+
 function saveAwardSection(event, id = "") {
   event.preventDefault();
   ensureAwardSections();
@@ -9310,11 +9229,13 @@ function saveAwardSection(event, id = "") {
     toast("Section ที่มี Section ย่อยอยู่แล้วไม่สามารถเปลี่ยนเป็น Section ย่อยได้");
     return;
   }
+  if (!name) { toast("กรุณากรอกชื่อ Section"); return; }
   const data = {
     name,
     slug: awardSectionSlug(name, id),
     parentId: values.parentId || "",
-    displayOrder: Number(values.displayOrder) || 0,
+    displayOrder: awardSectionById(id)?.displayOrder || Math.max(0,
+      ...db.award_sections.filter((section) => (section.parentId || "") === (values.parentId || "")).map((section) => section.displayOrder)) + 1,
     active: values.active === "true",
   };
   if (id) Object.assign(awardSectionById(id), data);
@@ -9340,10 +9261,8 @@ function moveAwardSection(id, direction) {
     index = siblings.findIndex((section) => section.id === id),
     target = index + direction;
   if (target < 0 || target >= siblings.length) return;
-  [siblings[index].displayOrder, siblings[target].displayOrder] = [
-    siblings[target].displayOrder,
-    siblings[index].displayOrder,
-  ];
+  siblings.splice(target, 0, siblings.splice(index, 1)[0]);
+  siblings.forEach((section, position) => (section.displayOrder = position + 1));
   save();
   admin();
 }
@@ -9368,45 +9287,60 @@ function updateAwardSubsectionOptions(mainId, selected = "") {
     select = field?.querySelector("select");
   if (!field || !select) return;
   const children = mainId ? awardSubsections(mainId, false) : [];
-  field.hidden = !children.length;
+  field.hidden = false;
   select.disabled = !children.length;
-  select.innerHTML = `<option value="">— ไม่เลือก (รางวัลทั่วไป) —</option>${children.map((item) => `<option value="${item.id}" ${item.id === selected ? "selected" : ""}>${escapePageText(item.name)}${item.active ? "" : " (Inactive)"}</option>`).join("")}`;
+  select.innerHTML = `<option value="">— ไม่เลือก (รางวัลทั่วไป) —</option>${children.map((item) => `<option value="${escapePageText(item.id)}" ${item.id === selected ? "selected" : ""}>${escapePageText(item.name)}${item.active ? "" : " (Inactive)"}</option>`).join("")}`;
 }
 function enhanceAwardTitleFields(form, item) {
-  const title = form.elements.title;
-  const titleField = title.closest(".field");
-  const artistField = form.querySelector("[data-multi-artist-picker]").closest(".field");
-  const heading = document.createElement("div");
-  heading.className = "award-heading-row";
-  heading.innerHTML = '<div class="award-title-fields"></div>';
-  titleField.before(heading);
-  const titleFields = heading.firstElementChild;
-  titleFields.append(titleField);
-  heading.append(artistField);
-  title.id = "award-edit-title";
-  const label = titleField.querySelector("label");
-  label.htmlFor = title.id;
-  label.textContent = "ชื่อรางวัล (บรรทัดแรก)";
-  titleFields.insertAdjacentHTML("beforeend", `<div class="field"><label for="award-edit-subtitle">บรรทัดที่สอง (ไม่บังคับ)</label><textarea id="award-edit-subtitle" name="subtitle" rows="2" maxlength="120" aria-describedby="award-subtitle-hint">${escapePageText(item.subtitle ?? "")}</textarea><small class="form-help" id="award-subtitle-hint">แสดงเป็นตัวเล็กสีเทาใต้ชื่อรางวัล · <span data-award-subtitle-count></span></small></div>`);
-  heading.insertAdjacentHTML("afterend", '<div class="award-title-preview"><small>ตัวอย่างบนการ์ดหน้าเว็บ</small><strong data-award-preview="title"></strong><p data-award-preview="subtitle" hidden></p><p data-award-preview="org"></p></div>');
-  const subtitle = form.elements.subtitle;
-  const preview = form.querySelector(".award-title-preview");
-  const previewTitle = preview.querySelector('[data-award-preview="title"]');
-  const previewSubtitle = preview.querySelector('[data-award-preview="subtitle"]');
-  const previewOrg = preview.querySelector('[data-award-preview="org"]');
-  const count = form.querySelector("[data-award-subtitle-count]");
+  const grid = form.querySelector(".form-grid"),
+    titleField = form.elements.title.closest(".field"),
+    artistField = form.querySelector("[data-multi-artist-picker]").closest(".field"),
+    dateField = form.elements.adminDate.closest(".field"),
+    orgField = form.elements.org.closest(".field"),
+    sourceField = form.elements.source.closest(".field"),
+    imageField = form.querySelector(".image-upload-field");
+  titleField.classList.add("full");
+  artistField.classList.add("full");
+  sourceField.classList.add("full");
+  titleField.insertAdjacentHTML("afterend", `<div class="field full"><label for="award-edit-subtitle">บรรทัดที่สอง (ไม่บังคับ)</label><input id="award-edit-subtitle" name="subtitle" maxlength="120" value="${escapePageText(item.subtitle ?? "")}" aria-describedby="award-subtitle-hint"><small class="form-help" id="award-subtitle-hint"><span data-award-subtitle-count></span></small></div>`);
+  const subtitleField = titleField.nextElementSibling;
+  const sections = form.querySelector(".award-section-form-fields");
+  grid.append(titleField, subtitleField, artistField, dateField, orgField, ...sections.children, sourceField, imageField);
+  sections.remove();
+  for (const field of grid.querySelectorAll(".field")) {
+    const input = field.querySelector("input:not([type=hidden]),select,textarea");
+    if (input && !field.querySelector("[data-multi-artist-picker]")) {
+      input.id ||= "award-edit-" + input.name;
+      const label = field.querySelector("label");
+      if (label) label.htmlFor = input.id;
+    }
+  }
+  titleField.querySelector("label").textContent = "ชื่อรางวัล";
+  orgField.querySelector("label").textContent = "องค์กร / เวที";
+  form.querySelector('[type="submit"]').textContent = "บันทึกรางวัล";
+  form.closest(".modal").querySelector(".close").setAttribute("aria-label", "ปิดหน้าต่าง");
   const update = () => {
-    previewTitle.textContent = title.value.trim();
-    previewSubtitle.textContent = subtitle.value.trim();
-    previewSubtitle.hidden = !previewSubtitle.textContent;
-    previewOrg.textContent = form.elements.org.value.trim();
-    count.textContent = `${subtitle.value.length}/${subtitle.maxLength}`;
-    title.setCustomValidity(title.value.trim() ? "" : "กรุณากรอกชื่อรางวัล");
+    form.querySelector("[data-award-subtitle-count]").textContent = form.elements.subtitle.value.length + "/120";
+    form.elements.title.setCustomValidity(form.elements.title.value.trim() ? "" : "กรุณากรอกชื่อรางวัล");
   };
   form.addEventListener("input", update);
   update();
-  form.querySelector(".image-uploader p")?.insertAdjacentHTML("afterend", '<p class="form-help">พรีวิวครอปสัดส่วนเดียวกับการ์ดหน้าเว็บ</p>');
+  const uploader = imageField.querySelector(".image-uploader"),
+    file = uploader.querySelector('[type="file"]');
+  const savedImage = awardImage(item);
+  if (savedImage && !form.elements.image.value) {
+    form.elements.image.value = savedImage;
+    const preview = uploader.querySelector(".upload-preview");
+    preview.classList.add("has-image");
+    preview.innerHTML = `<img src="${escapePageText(savedImage)}" alt="รูปรางวัล">`;
+  }
+  file.id = "award-image-file";
+  uploader.querySelector("p").textContent = "JPG, PNG หรือ WebP แนวตั้ง 2:3";
+  file.insertAdjacentHTML("beforebegin", '<label class="btn outline award-change-image" for="award-image-file">เปลี่ยนรูป</label>');
+  uploader.querySelector("p").insertAdjacentHTML("beforebegin", '<strong>รูปรางวัล</strong>');
+  if (!uploader.querySelector(".remove-image")) file.insertAdjacentHTML("afterend", '<button type="button" class="remove-image" onclick="removeUploadedImage(\'image\')">ลบรูปนี้</button>');
 }
+
 const openFormBeforeAwardSectionFields = openForm;
 openForm = function (type, id) {
   openFormBeforeAwardSectionFields(type, id);
@@ -9417,18 +9351,18 @@ openForm = function (type, id) {
     actions = document.querySelector("#modal .form-actions");
   actions?.insertAdjacentHTML(
     "beforebegin",
-    `<div class="form-grid award-section-form-fields"><div class="field"><label>Main Section</label><select name="mainSectionId" onchange="updateAwardSubsectionOptions(this.value)"><option value="">— ยังไม่กำหนด Section —</option>${awardMainSections(
+    `<div class="form-grid award-section-form-fields"><div class="field"><label>Section</label><select name="mainSectionId" onchange="updateAwardSubsectionOptions(this.value)"><option value="">— ยังไม่กำหนด Section —</option>${awardMainSections(
       false,
     )
       .map(
         (section) =>
-          `<option value="${section.id}" ${section.id === mainId ? "selected" : ""}>${escapePageText(section.name)}${section.active ? "" : " (Inactive)"}</option>`,
+          `<option value="${escapePageText(section.id)}" ${section.id === mainId ? "selected" : ""}>${escapePageText(section.name)}${section.active ? "" : " (Inactive)"}</option>`,
       )
       .join(
         "",
-      )}</select></div><div class="field" data-award-subsection-field><label>Subsection</label><select name="subsectionId"></select><small>ไม่เลือกได้ สำหรับรางวัลทั่วไปของ Main Section</small></div><div class="field"><label>Display Order</label><input name="displayOrder" type="number" min="0" value="${Number(item?.displayOrder) || 0}"></div></div>`,
+      )}</select></div><div class="field" data-award-subsection-field><label>Subsection</label><select name="subsectionId"></select></div></div>`,
   );
-  updateAwardSubsectionOptions(mainId, item?.subsectionId || "");
+  updateAwardSubsectionOptions(mainId, awardPlacements(item || {})[0]?.subsectionId || "");
   if (actions) {
     actions.closest(".modal").classList.add("award-edit-modal");
     enhanceAwardTitleFields(actions.closest("form"), item);
@@ -9464,14 +9398,7 @@ ensureHomePageSettings = function () {
   ensureHomePageSettingsBeforeAwardSections();
   ensureAwardSections();
 };
-const adminBeforeAwardSections = admin;
-admin = function () {
-  adminBeforeAwardSections();
-  if (!adminAuthenticated || adminTab !== "awards") return;
-  document
-    .querySelector(".admin-main .admin-top")
-    ?.insertAdjacentHTML("afterend", awardSectionAdminPanel());
-};
+
 ensureAwardSections();
 
 /* Keep Schedule in homepage section ordering. */
@@ -9635,13 +9562,8 @@ home = function () {
 
 /* Unified AWARDS admin: Section > Subsection > Year > Awards. */
 let awardAdminView = "manage";
-const awardAdminExpandedSections = new Set(["award-section-auausave"]);
-const awardAdminExpandedYears = new Set();
-const reorderingAwardIds = new Set();
+let awardAdminQuery = "";
 let isAddingAwards = false;
-let draggedAwardSectionId = "",
-  draggedAwardId = "",
-  draggedAwardPlacementKey = "";
 function persistAwardLocalState() {
   try {
     localStorage.setItem("auausave-house-db-v9", JSON.stringify(db));
@@ -9649,28 +9571,17 @@ function persistAwardLocalState() {
     console.warn("Award local cache:", error);
   }
 }
-function toggleAwardAdminFolder(key, kind = "section") {
-  const set = kind === "year" ? awardAdminExpandedYears : awardAdminExpandedSections;
-  set.has(key) ? set.delete(key) : set.add(key);
-  admin();
+function awardAdminSorted(items) {
+  return [...items].sort((a, b) => awardDateValue(b) - awardDateValue(a) || String(a.title || "").localeCompare(String(b.title || "")));
 }
 function awardAdminItems(mainId, subsectionId) {
-  const sub = subsectionId || "";
-  return (db.awards || [])
-    .filter((item) => awardHasPlacement(item, mainId, sub))
-    .sort(
-      (a, b) =>
-        (Number(awardPlacement(a, mainId, sub)?.displayOrder) || 999999) -
-          (Number(awardPlacement(b, mainId, sub)?.displayOrder) || 999999) ||
-        awardSortValue(b) - awardSortValue(a) ||
-        String(a.title || "").localeCompare(String(b.title || "")),
-    );
+  return awardAdminSorted((db.awards || []).filter((item) => awardHasPlacement(item, mainId, subsectionId || "")));
 }
-function awardSortValue(item) {
-  return (
-    (Number(item.year) || 0) * 10000 + (Number(item.month) || 0) * 100 + (Number(item.day) || 0)
-  );
+// Quote database values for both the JavaScript string and its HTML attribute.
+function awardAdminJs(value) {
+  return escapePageText(JSON.stringify(String(value ?? "")));
 }
+
 function awardAdminYearGroups(mainId, subsectionId) {
   const groups = new Map();
   awardAdminItems(mainId, subsectionId).forEach((item) => {
@@ -9681,130 +9592,55 @@ function awardAdminYearGroups(mainId, subsectionId) {
   return [...groups].sort((a, b) => (Number(b[0]) || -1) - (Number(a[0]) || -1));
 }
 function awardAdminAction(icon, action, label, blockedTitle = "") {
-  const picture = icon === "up" ? "↑" : icon === "down" ? "↓" : adminCalendarIcon(icon);
-  return `<button type="button" class="icon-btn award-icon${icon === "trash" ? " award-danger" : ""}" onclick="${action}" aria-label="${escapePageText(label)}"${blockedTitle ? ` disabled aria-disabled="true" title="${blockedTitle}"` : ""}>${picture}</button>`;
+  const picture = icon === "up" ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12 6-6 6 6M12 6v14"/></svg>'
+    : icon === "down" ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12 6 6 6-6M12 4v14"/></svg>'
+    : icon === "remove" ? adminSidebarIcon("X") : adminCalendarIcon(icon);
+  return `<button type="button" class="icon-btn award-icon${["trash", "remove"].includes(icon) ? " award-danger" : ""}" onclick="${action}" aria-label="${escapePageText(label)}"${blockedTitle ? ` disabled aria-disabled="true" title="${escapePageText(blockedTitle)}"` : ""}>${picture}</button>`;
 }
-function awardAdminMoveActions(name, action, index, total, busy = false) {
-  return awardAdminAction("up", `${action},-1)`, `เลื่อน ${name} ขึ้น`,
-    index === 0 ? "อยู่ลำดับแรกแล้ว" : busy ? "กำลังบันทึก..." : "")
-    + awardAdminAction("down", `${action},1)`, `เลื่อน ${name} ลง`,
-      index === total - 1 ? "อยู่ลำดับสุดท้ายแล้ว" : busy ? "กำลังบันทึก..." : "");
+function awardAdminMoveActions(name, action, index, total) {
+  return awardAdminAction("up", action + ",-1)", "เลื่อน " + name + " ขึ้น", index === 0 ? "อยู่ลำดับแรกแล้ว" : "")
+    + awardAdminAction("down", action + ",1)", "เลื่อน " + name + " ลง", index === total - 1 ? "อยู่ลำดับสุดท้ายแล้ว" : "");
 }
-function awardAdminChevron() {
-  return `<span class="folder-chevron" aria-hidden="true">${adminCalendarIcon("right")}</span>`;
+function awardAdminAssignmentButton(item) {
+  return `<button type="button" class="icon-btn award-assignment" aria-label="Section ของ ${escapePageText(item.title || "")}" onclick="openAwardAssignments(${awardAdminJs(item.id)})"><span class="award-section-label">Section</span><span class="award-section-icon" aria-hidden="true">${adminSidebarIcon("Layers")}</span></button>`;
 }
-function awardAdminRecordMeta(item, order = "") {
-  return `<div class="award-admin-record-meta"><time>${escapePageText(awardDisplayDate(item))}</time>${order ? `<span class="award-display-order">${order}</span>` : ""}</div>`;
+function awardAdminRecord(item, mainId = "", subsectionId = "") {
+  return `<article class="award-admin-record"><div class="award-admin-record-copy"><strong>${escapePageText(item.title || "")}</strong><small>${escapePageText(awardDisplayDate(item))} · ${escapePageText(item.org || "—")}</small></div><div class="actions">${awardAdminAssignmentButton(item)}${awardAdminAction("edit", `openForm('awards',${awardAdminJs(item.id)})`, "แก้ไข " + (item.title || ""))}${mainId ? awardAdminAction("remove", `removeAwardFromSection(${awardAdminJs(item.id)},${awardAdminJs(mainId)},${awardAdminJs(subsectionId)})`, "นำออกจาก Section") : ""}</div></article>`;
 }
-function awardAdminAwardRows(mainId, subsectionId) {
+function awardAdminSectionControls(section, index, total) {
+  const id = awardAdminJs(section.id);
+  return `<div class="award-section-controls"><button type="button" class="award-switch" role="switch" aria-checked="${section.active}" aria-label="แสดง ${escapePageText(section.name)} บนเว็บ" onclick="toggleAwardSection(${id})"><span aria-hidden="true"></span>แสดงบนเว็บ</button><div class="actions">${awardAdminMoveActions(section.name, `moveAwardSection(${id}`, index, total)}${awardAdminAction("edit", `openAwardSectionForm(${id})`, "แก้ไข " + section.name)}${awardAdminAction("trash", `removeAwardSection(${id})`, "ลบ " + section.name)}</div></div>`;
+}
+function awardAdminAwardRows(mainId, subsectionId, section = null, index = 0, total = 0) {
   const groups = awardAdminYearGroups(mainId, subsectionId);
-  return (
-    groups
-      .map(([year, items], groupIndex) => {
-        const groupKey = `${mainId}|${subsectionId || "main"}|${year}`,
-          open = awardAdminExpandedYears.has(groupKey) || groupIndex === 0;
-        if (groupIndex === 0) awardAdminExpandedYears.add(groupKey);
-        return `<section class="award-admin-year ${open ? "is-open" : ""}"><button type="button" class="award-admin-year-head" aria-expanded="${open}" onclick="toggleAwardAdminFolder('${groupKey}','year')">${awardAdminChevron()}<strong>ปี ${escapePageText(year)}</strong><small>${items.length} รางวัล</small></button>${
-          open
-            ? `<div class="award-admin-records">${items
-                .map((item, index) => {
-                  const placement = awardPlacement(item, mainId, subsectionId || ""),
-                    busy = reorderingAwardIds.has(item.id);
-                  const title = escapePageText(item.title || "");
-                  const args = `'${item.id}','${mainId}','${subsectionId || ""}'`;
-                  return `<article class="award-admin-record ${busy ? "is-reordering" : ""}" draggable="${busy ? "false" : "true"}" ondragstart="awardAdminAwardDragStart(event,${args},'${year}')" ondragover="event.preventDefault()" ondrop="awardAdminAwardDrop(event,${args},'${year}')">
-                    <span class="drag-handle" title="ลากจัดลำดับ" aria-hidden="true">⋮⋮</span>
-                    <div class="award-admin-thumb">${awardImage(item) ? `<img src="${escapePageText(awardImage(item))}" alt="">` : "<span>◇</span>"}</div>
-                    <div class="award-admin-record-copy"><strong title="${title}">${title}</strong><small>${escapePageText(item.org || "—")}</small></div>
-                    ${awardAdminRecordMeta(item, busy ? "กำลังบันทึก..." : `ลำดับ ${Number(placement?.displayOrder) || 0}`)}
-                    <div class="actions">
-                      ${awardAdminMoveActions(item.title || "", `moveAwardInFolder(${args},'${year}'`, index, items.length, busy)}
-                      ${awardAdminAction("edit", `openForm('awards','${item.id}')`, `แก้ไข ${item.title || ""}`)}
-                      <button type="button" class="icon-btn" onclick="openAwardAssignments('${item.id}')">Sections</button>
-                      <button type="button" class="icon-btn award-remove-placement award-danger" aria-label="นำออกจาก Section" onclick="removeAwardFromSection(${args})"><span class="award-remove-label">นำออกจาก Section</span><span class="award-remove-short" aria-hidden="true">นำออก</span></button>
-                    </div>
-                  </article>`;
-                })
-                .join("")}</div>`
-            : ""
-        }</section>`;
-      })
-      .join("") || '<div class="award-admin-empty">ยังไม่มีรางวัลใน Section นี้</div>'
-  );
-}
-function awardAdminFolderHeader(section, key, open, index, total) {
-  const name = section.name;
-  const id = section.id;
-  return `<header>
-    <span class="drag-handle" title="ลากจัดลำดับ" aria-hidden="true">⋮⋮</span>
-    <button class="folder-title" type="button" aria-expanded="${open}" onclick="toggleAwardAdminFolder('${key}')">
-      ${awardAdminChevron()}<span><small>${section.parentId ? "SUBSECTION" : "MAIN SECTION"} · /${escapePageText(section.slug)}</small><strong>${escapePageText(name)}</strong></span>
-    </button>
-    <div class="award-folder-state">
-      <span class="section-status ${section.active ? "active" : ""}">${section.active ? "Active" : "Inactive"}</span>
-      <span class="award-display-order">ลำดับ ${section.displayOrder}</span>
-    </div>
-    <div class="actions">
-      ${awardAdminMoveActions(name, `moveAwardSection('${id}'`, index, total)}
-      <button type="button" class="icon-btn" onclick="toggleAwardSection('${id}')">${section.active ? "ปิด" : "เปิด"}</button>
-      ${awardAdminAction("edit", `openAwardSectionForm('${id}')`, `แก้ไข ${name}`)}
-      ${awardAdminAction("trash", `removeAwardSection('${id}')`, `ลบ ${name}`)}
-    </div>
-  </header>`;
-}
-function awardAdminSubsection(main, sub, index, total) {
-  const key = `sub:${sub.id}`,
-    open = awardAdminExpandedSections.has(key);
-  return `<section class="award-admin-folder subsection ${open ? "is-open" : ""}" draggable="true" ondragstart="awardAdminSectionDragStart(event,'${sub.id}')" ondragover="event.preventDefault()" ondrop="awardAdminSectionDrop(event,'${sub.id}')">
-    ${awardAdminFolderHeader(sub, key, open, index, total)}
-    ${open ? `<div class="award-admin-folder-body">${awardAdminAwardRows(main.id, sub.id)}<div class="award-admin-add-actions"><button class="btn outline award-folder-add" onclick="openAwardPickerForSection('${main.id}','${sub.id}')">+ เลือกรางวัลจากข้อมูลทั้งหมด</button></div></div>` : ""}
-  </section>`;
+  if (!groups.length) groups.push(["", []]);
+  return groups.map(([year, items], groupIndex) => `<section class="award-admin-year"><header class="award-admin-year-head"><div class="award-group-label"><strong class="award-group-tag${section ? " is-subsection" : ""}">${escapePageText(section?.name || "รางวัลทั่วไป")}</strong><span>${year ? "ปี " + escapePageText(year) + " · " : ""}${items.length} รายการ</span></div>${section && groupIndex === 0 ? awardAdminSectionControls(section, index, total) : ""}</header><div class="award-admin-records">${items.map((item) => awardAdminRecord(item, mainId, subsectionId || "")).join("") || '<div class="award-admin-empty">ยังไม่มีรางวัลใน Section นี้</div>'}</div>${section && groupIndex === groups.length - 1 ? `<div class="award-subsection-picker"><button class="btn outline" onclick="openAwardPickerForSection(${awardAdminJs(mainId)},${awardAdminJs(section.id)})">+ เลือกรางวัลเข้า ${escapePageText(section.name)}</button></div>` : ""}</section>`).join("");
 }
 function awardAdminMainFolder(main, index, total) {
-  const open = awardAdminExpandedSections.has(main.id),
-    subs = awardSubsections(main.id, false);
-  const addSubsection = `<button class="btn outline award-subsection-add" onclick="openAwardSubsectionForMain('${main.id}')">+ เพิ่ม Subsection</button>`;
-  return `<article class="award-admin-folder main ${open ? "is-open" : ""}" draggable="true" ondragstart="awardAdminSectionDragStart(event,'${main.id}')" ondragover="event.preventDefault()" ondrop="awardAdminSectionDrop(event,'${main.id}')">
-    ${awardAdminFolderHeader(main, main.id, open, index, total)}
-    ${open ? `<div class="award-admin-folder-body">
-      <div class="award-admin-direct">
-        <div class="award-admin-direct-title"><strong>รางวัลทั่วไปของ ${escapePageText(main.name)}</strong><small>ไม่ได้เลือก Subsection</small></div>
-        ${awardAdminAwardRows(main.id, null)}
-        <div class="award-admin-add-actions"><button class="btn outline award-folder-add" onclick="openAwardPickerForSection('${main.id}','')">+ เลือกรางวัลจากข้อมูลทั้งหมด</button>${subs.length ? "" : addSubsection}</div>
-      </div>
-      ${subs.map((sub, subIndex) => awardAdminSubsection(main, sub, subIndex, subs.length)).join("")}
-      ${subs.length ? `<div class="award-admin-add-actions">${addSubsection}</div>` : ""}
-    </div>` : ""}
-  </article>`;
+  const subs = awardSubsections(main.id, false),
+    count = (db.awards || []).filter((item) => awardHasPlacement(item, main.id, "all")).length;
+  return `<article class="award-admin-folder main"><header><div class="folder-title"><strong>${escapePageText(main.name)}</strong><span>${count} รายการ</span></div>${awardAdminSectionControls(main, index, total)}</header><div class="award-admin-folder-body">${awardAdminAwardRows(main.id, "")}${subs.map((sub, subIndex) => `<section class="award-admin-folder subsection">${awardAdminAwardRows(main.id, sub.id, sub, subIndex, subs.length)}</section>`).join("")}<div class="award-admin-add-actions"><button class="btn outline" onclick="openAwardPickerForSection(${awardAdminJs(main.id)})">+ เลือกรางวัลที่มีอยู่</button><button class="btn outline" onclick="openAwardSubsectionForMain(${awardAdminJs(main.id)})">+ เพิ่ม Subsection</button></div></div></article>`;
 }
 function unifiedAwardAdminPanel() {
   ensureAwardSections();
   const mains = awardMainSections(false),
-    unassigned = (db.awards || []).filter((item) => !awardPlacements(item).length);
-  return `<section class="panel unified-award-admin"><div class="panel-head"><div><small>AWARD LIBRARY</small><h2>จัดการรางวัลตาม Section</h2><p class="master-note">เปิด Section เพื่อจัดการ Subsection กลุ่มปี และรางวัลทั้งหมดจากที่เดียว</p></div><button class="btn" onclick="openAwardSectionForm()">+ เพิ่ม Section หลัก</button></div><div class="award-admin-tree">${mains.map((main, index) => awardAdminMainFolder(main, index, mains.length)).join("")}${
-    unassigned.length
-      ? `<article class="award-admin-folder unassigned is-open"><header><div class="folder-title"><span class="folder-chevron">▾</span><span><small>REVIEW REQUIRED</small><strong>ยังไม่ได้กำหนด Section</strong></span></div><span class="section-status">${unassigned.length} รายการ</span></header><div class="award-admin-folder-body">${sortedSectionAwards(
-          unassigned,
-        )
-          .map(
-            (item) =>
-              `<article class="award-admin-record"><span class="drag-handle">⋮⋮</span><div class="award-admin-thumb">${awardImage(item) ? `<img src="${escapePageText(awardImage(item))}" alt="">` : "<span>◇</span>"}</div><div class="award-admin-record-copy"><strong title="${escapePageText(item.title || "")}">${escapePageText(item.title || "")}</strong><small>${escapePageText(item.org || "—")}</small></div>${awardAdminRecordMeta(item)}<div class="actions"><button type="button" class="icon-btn" aria-label="จัดหมวดหมู่ ${escapePageText(item.title || "")}" onclick="openForm('awards','${item.id}')">✎ จัดหมวดหมู่</button></div></article>`,
-          )
-          .join("")}</div></article>`
-      : ""
-  }</div></section>`;
+    unassigned = awardAdminSorted((db.awards || []).filter((item) => !awardPlacements(item).length));
+  return `<section class="panel unified-award-admin"><div class="panel-head"><div><h2>จัดรางวัลตาม Section</h2><p class="master-note">รางวัลเรียงตามวันที่ ล่าสุดอยู่ก่อน</p></div><button class="btn outline" onclick="openAwardSectionForm()">+ เพิ่ม Section</button></div><div class="award-admin-tree">${mains.map((main, index) => awardAdminMainFolder(main, index, mains.length)).join("")}${unassigned.length ? `<article class="award-admin-folder unassigned"><header><div class="folder-title"><strong>ยังไม่ได้กำหนด Section</strong><span>${unassigned.length} รายการ</span></div></header>${unassigned.map((item) => awardAdminRecord(item)).join("")}</article>` : ""}</div></section>`;
 }
 function openAwardPickerForSection(mainId, subsectionId = "") {
   const main = awardSectionById(mainId),
     sub = subsectionId ? awardSectionById(subsectionId) : null,
-    candidates = sortedSectionAwards(
-      (db.awards || []).filter((item) => !awardHasPlacement(item, mainId, subsectionId)),
-    );
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    `<div class="modal-backdrop" id="modal"><div class="modal award-picker-modal"><div class="modal-head"><div><small>SELECT FROM ALL AWARDS</small><h2>เลือกรางวัลเข้า ${escapePageText(sub?.name || main?.name || "Section")}</h2><p>เลือกจากข้อมูลที่มีอยู่ ระบบจะไม่สร้างรางวัลใหม่หรือข้อมูลซ้ำ</p></div><button class="close" onclick="closeModal()">×</button></div><form onsubmit="insertAwardsIntoSection(event,'${mainId}','${subsectionId}')"><div class="award-picker-list">${candidates.map((item) => `<label><input type="checkbox" name="awardId" value="${item.id}"><div class="award-admin-thumb">${awardImage(item) ? `<img src="${escapePageText(awardImage(item))}" alt="">` : "<span>◇</span>"}</div><span><strong>${escapePageText(item.title || "")}</strong><small>${escapePageText(item.org || "—")} · ${escapePageText(awardDisplayDate(item))}</small></span></label>`).join("") || '<div class="award-admin-empty">รางวัลทั้งหมดถูกเลือกเข้า Section นี้แล้ว</div>'}</div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit" ${candidates.length ? "" : "disabled"}>เพิ่มรายการที่เลือกเข้า Section</button></div></form></div></div>`,
-  );
+    candidates = awardAdminSorted((db.awards || []).filter((item) => !awardHasPlacement(item, mainId, subsectionId)));
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="modal"><div class="modal award-picker-modal"><div class="modal-head"><h2>เลือกรางวัลเข้า ${escapePageText(sub?.name || main?.name || "Section")}</h2><button type="button" class="close" aria-label="ปิดหน้าต่าง" onclick="closeModal()">×</button></div><form onsubmit="insertAwardsIntoSection(event,${awardAdminJs(mainId)},${awardAdminJs(subsectionId)})"><div class="award-picker-list">${candidates.map((item) => `<label><input type="checkbox" name="awardId" value="${escapePageText(item.id)}"><span><strong>${escapePageText(item.title || "")}</strong><small>${escapePageText(awardDisplayDate(item))} · ${escapePageText(item.org || "—")}</small></span></label>`).join("") || '<div class="award-admin-empty">รางวัลทั้งหมดถูกเลือกเข้า Section นี้แล้ว</div>'}</div><div class="form-actions"><button type="button" class="btn outline" onclick="closeModal()">ยกเลิก</button><button class="btn" type="submit" disabled>เพิ่ม 0 รางวัล</button></div></form></div></div>`);
+  const form = document.querySelector("#modal form");
+  form.addEventListener("change", () => {
+    const count = form.querySelectorAll('[name="awardId"]:checked').length,
+      button = form.querySelector('[type="submit"]');
+    button.textContent = "เพิ่ม " + count + " รางวัล";
+    button.disabled = !count;
+  });
 }
+
 async function insertAwardsIntoSection(event, mainId, subsectionId = "") {
   event.preventDefault();
   if (isAddingAwards) return;
@@ -9946,18 +9782,18 @@ function openAwardAssignments(awardId) {
   );
   document.body.insertAdjacentHTML(
     "beforeend",
-    `<div class="modal-backdrop" id="modal"><div class="modal award-assignment-modal"><div class="modal-head"><div><small>INSERT FROM ALL AWARDS</small><h2>เลือก Section ที่จะแสดงรางวัล</h2><p>${escapePageText(award.title || "")}</p></div><button class="close" onclick="closeModal()">×</button></div><form onsubmit="saveAwardAssignments(event,'${award.id}')"><div class="award-assignment-list">${awardMainSections(
+    `<div class="modal-backdrop" id="modal"><div class="modal award-assignment-modal"><div class="modal-head"><div><h2>เลือก Section ที่จะแสดงรางวัล</h2><p>${escapePageText(award.title || "")}</p></div><button class="close" aria-label="ปิดหน้าต่าง" onclick="closeModal()">×</button></div><form onsubmit="saveAwardAssignments(event,${awardAdminJs(award.id)})"><div class="award-assignment-list">${awardMainSections(
       false,
     )
       .map(
         (main) =>
-          `<fieldset><legend>${escapePageText(main.name)} ${main.active ? "" : "· Inactive"}</legend><label><input type="checkbox" name="placement" value="${main.id}|" ${selected.has(`${main.id}|`) ? "checked" : ""}><span>รางวัลทั่วไปของ ${escapePageText(main.name)}</span></label>${awardSubsections(
+          `<fieldset><legend>${escapePageText(main.name)} ${main.active ? "" : "· Inactive"}</legend><label><input type="checkbox" name="placement" value="${escapePageText(main.id)}|" ${selected.has(`${main.id}|`) ? "checked" : ""}><span>รางวัลทั่วไปของ ${escapePageText(main.name)}</span></label>${awardSubsections(
             main.id,
             false,
           )
             .map(
               (sub) =>
-                `<label class="assignment-sub"><input type="checkbox" name="placement" value="${main.id}|${sub.id}" ${selected.has(`${main.id}|${sub.id}`) ? "checked" : ""}><span>${escapePageText(main.name)} › ${escapePageText(sub.name)} ${sub.active ? "" : "· Inactive"}</span></label>`,
+                `<label class="assignment-sub"><input type="checkbox" name="placement" value="${escapePageText(main.id)}|${escapePageText(sub.id)}" ${selected.has(`${main.id}|${sub.id}`) ? "checked" : ""}><span>${escapePageText(main.name)} › ${escapePageText(sub.name)} ${sub.active ? "" : "· Inactive"}</span></label>`,
             )
             .join("")}</fieldset>`,
       )
@@ -10027,142 +9863,7 @@ async function saveAwardAssignments(event, awardId) {
   admin();
   toast(`บันทึก ${award.sectionAssignments.length} Section โดยไม่สร้างรางวัลซ้ำแล้ว`);
 }
-async function persistAwardOrderGroup(mainId, subsectionId, year, orderedItems) {
-  const group = orderedItems.filter(
-    (item) =>
-      awardHasPlacement(item, mainId, subsectionId) &&
-      String(item.year || "ไม่ระบุปี") === String(year),
-  );
-  const snapshots = group.map((item) => ({
-    item,
-    placement: awardPlacement(item, mainId, subsectionId),
-    displayOrder: Number(awardPlacement(item, mainId, subsectionId)?.displayOrder) || 0,
-  }));
-  group.forEach((item, index) => {
-    awardPlacement(item, mainId, subsectionId).displayOrder = index + 1;
-  });
-  const changed = snapshots.filter(
-    ({ placement, displayOrder }) => placement && placement.displayOrder !== displayOrder,
-  );
-  if (!changed.length) {
-    admin();
-    return;
-  }
-  const lockedItems = group.map((item) => item.id);
-  lockedItems.forEach((id) => reorderingAwardIds.add(id));
-  persistAwardLocalState();
-  admin();
-  try {
-    if (!window.auausaveDB?.upsertAwardSectionAssignments)
-      throw new Error("Targeted assignment API is unavailable");
-    const rows = await window.auausaveDB.upsertAwardSectionAssignments(
-      changed.map(({ item, placement }) => ({
-        id: placement.id,
-        awardId: item.id,
-        mainSectionId: mainId,
-        subsectionId: subsectionId || "",
-        displayOrder: placement.displayOrder,
-      })),
-    );
-    const byAward = new Map(rows.map((row) => [row.awardId, row]));
-    changed.forEach(({ item, placement }) => {
-      const stored = byAward.get(item.id);
-      if (stored) {
-        placement.id = stored.id;
-        placement.displayOrder = stored.displayOrder;
-      }
-    });
-    persistAwardLocalState();
-  } catch (error) {
-    snapshots.forEach(({ placement, displayOrder }) => {
-      if (placement) placement.displayOrder = displayOrder;
-    });
-    persistAwardLocalState();
-    console.error("Failed to reorder award assignments:", {
-      mainSectionId: mainId,
-      subsectionId,
-      year,
-      error,
-    });
-    toast("ไม่สามารถบันทึกลำดับได้");
-  } finally {
-    lockedItems.forEach((id) => reorderingAwardIds.delete(id));
-    admin();
-  }
-}
-async function moveAwardInFolder(id, mainId, subsectionId, year, direction) {
-  if (reorderingAwardIds.has(id)) return;
-  const siblings = awardAdminItems(mainId, subsectionId || null).filter(
-    (entry) => String(entry.year || "ไม่ระบุปี") === String(year),
-  );
-  const index = siblings.findIndex((entry) => entry.id === id),
-    target = index + direction;
-  if (index < 0 || target < 0 || target >= siblings.length) return;
-  if (reorderingAwardIds.has(siblings[target].id)) return;
-  siblings.splice(target, 0, siblings.splice(index, 1)[0]);
-  await persistAwardOrderGroup(mainId, subsectionId || "", year, siblings);
-}
-function awardAdminAwardDragStart(event, id, mainId, subsectionId, year) {
-  event.stopPropagation();
-  if (reorderingAwardIds.has(id)) {
-    event.preventDefault();
-    return;
-  }
-  draggedAwardId = id;
-  draggedAwardPlacementKey = `${mainId}|${subsectionId}|${year}`;
-  event.dataTransfer.effectAllowed = "move";
-}
-async function awardAdminAwardDrop(event, targetId, mainId, subsectionId, year) {
-  event.preventDefault();
-  event.stopPropagation();
-  const source = db.awards.find((item) => item.id === draggedAwardId),
-    target = db.awards.find((item) => item.id === targetId);
-  draggedAwardId = "";
-  const targetKey = `${mainId}|${subsectionId}|${year}`;
-  if (
-    !source ||
-    !target ||
-    draggedAwardPlacementKey !== targetKey ||
-    reorderingAwardIds.has(source.id) ||
-    reorderingAwardIds.has(target.id)
-  ) {
-    toast("ลากจัดลำดับได้เฉพาะ Section, Subsection และปีเดียวกัน");
-    return;
-  }
-  const siblings = awardAdminItems(mainId, subsectionId || null).filter(
-      (item) => String(item.year || "ไม่ระบุปี") === String(year),
-    ),
-    from = siblings.findIndex((item) => item.id === source.id),
-    to = siblings.findIndex((item) => item.id === target.id);
-  if (from < 0 || to < 0 || from === to) return;
-  siblings.splice(to, 0, siblings.splice(from, 1)[0]);
-  await persistAwardOrderGroup(mainId, subsectionId || "", year, siblings);
-}
-function awardAdminSectionDragStart(event, id) {
-  event.stopPropagation();
-  draggedAwardSectionId = id;
-  event.dataTransfer.effectAllowed = "move";
-}
-function awardAdminSectionDrop(event, targetId) {
-  event.preventDefault();
-  event.stopPropagation();
-  const source = awardSectionById(draggedAwardSectionId),
-    target = awardSectionById(targetId);
-  draggedAwardSectionId = "";
-  if (!source || !target || (source.parentId || "") !== (target.parentId || "")) {
-    toast("ลากจัดลำดับได้เฉพาะ Section ระดับเดียวกัน");
-    return;
-  }
-  const siblings = source.parentId
-      ? awardSubsections(source.parentId, false)
-      : awardMainSections(false),
-    from = siblings.findIndex((item) => item.id === source.id),
-    to = siblings.findIndex((item) => item.id === target.id);
-  siblings.splice(to, 0, siblings.splice(from, 1)[0]);
-  siblings.forEach((item, index) => (item.displayOrder = index + 1));
-  save();
-  admin();
-}
+
 const removeAwardSectionBeforeSafety = removeAwardSection;
 removeAwardSection = function (id) {
   const item = awardSectionById(id);
@@ -10215,13 +9916,7 @@ submitForm = function (event, type, id) {
           (other.subsectionId || "") === (assignment.subsectionId || ""),
       ) === index,
   );
-  const group = awardAdminItems(item.mainSectionId, item.subsectionId || null).filter(
-    (entry) => String(entry.year || "") === String(item.year || ""),
-  );
-  group.forEach(
-    (entry, index) =>
-      (awardPlacement(entry, item.mainSectionId, item.subsectionId).displayOrder = index + 1),
-  );
+
   save();
   admin();
 };
@@ -10238,6 +9933,26 @@ function handleAwardAdminTabKey(event) {
   event.preventDefault();
   buttons[next].click();
 }
+function awardAdminPlacementText(item) {
+  return awardPlacements(item).map((placement) => {
+    const main = awardSectionById(placement.mainSectionId), sub = awardSectionById(placement.subsectionId);
+    return main.name + (sub ? " › " + sub.name : "");
+  }).join(", ") || "ยังไม่ได้กำหนด Section";
+}
+function renderAwardAdminRecords() {
+  const query = awardAdminQuery.trim().toLocaleLowerCase(),
+    items = awardAdminSorted((db.awards || []).filter((item) => !query || [item.title, item.org].some((value) => String(value || "").toLocaleLowerCase().includes(query))));
+  return items.map((item) => `<tr role="row"><td role="cell" class="award-table-title"><b>${escapePageText(item.title || "")}</b><small>${escapePageText(item.org || "—")}</small></td><td role="cell" data-label="ศิลปิน">${escapePageText(artistName(item.artistId))}</td><td role="cell" data-label="วันที่">${escapePageText(awardDisplayDate(item))}</td><td role="cell" data-label="แสดงใน">${escapePageText(awardAdminPlacementText(item))}</td><td role="cell"><div class="actions">${awardAdminAssignmentButton(item)}${awardAdminAction("edit", `openForm('awards',${awardAdminJs(item.id)})`, "แก้ไข " + item.title)}${awardAdminAction("trash", `removeItem('awards',${awardAdminJs(item.id)})`, "ลบ " + item.title)}</div></td></tr>`).join("") || '<tr role="row"><td role="cell" colspan="5" class="award-admin-empty">ไม่พบรางวัล</td></tr>';
+}
+function filterAwardAdminRecords(value) {
+  awardAdminQuery = value;
+  document.querySelector(".award-records-panel tbody").innerHTML = renderAwardAdminRecords();
+}
+function awardAdminContentForm() {
+  ensureUnifiedPageContent();
+  const content = db.siteSettings.pageCopy.awards;
+  return `<div class="panel-head"><h2>หัวข้อและคำอธิบาย</h2></div><form class="award-content-form" onsubmit="saveUnifiedPageContent(event,'awards')"><div class="field"><label for="award-page-title">หัวข้อหน้า Awards</label><input id="award-page-title" name="title" value="${escapePageText(content.title)}" required></div><div class="field"><label for="award-page-description">คำอธิบาย</label><textarea id="award-page-description" name="description" rows="4">${escapePageText(content.description)}</textarea></div><button class="btn" type="submit">บันทึกข้อความ</button></form>`;
+}
 const adminBeforeUnifiedAwards = admin;
 admin = function () {
   adminBeforeUnifiedAwards();
@@ -10246,52 +9961,33 @@ admin = function () {
   if (!main) return;
   main.classList.add("admin-awards");
   main.querySelectorAll(".award-sections-admin,.yearly-order-admin").forEach((panel) => panel.remove());
+  main.querySelector(".admin-top > .btn").textContent = "+ เพิ่มรางวัล";
   const tabs = main.querySelector(".yearly-admin-tabs"),
     content = main.querySelector('[data-page-content-settings="awards"]'),
-    table = main.querySelector(".data-table"),
-    records = table?.closest(".panel");
-
+    records = main.querySelector(".data-table")?.closest(".panel");
   if (tabs) {
     tabs.setAttribute("role", "tablist");
     tabs.onkeydown = handleAwardAdminTabKey;
-    tabs.innerHTML = Object.entries({
-      content: "หัวข้อและคำอธิบาย",
-      manage: "จัดการรางวัล",
-      records: "ข้อมูลทั้งหมด",
-    }).map(([view, label]) => {
+    tabs.innerHTML = Object.entries({ content: "หัวข้อและคำอธิบาย", manage: "จัด Section", records: "ข้อมูลทั้งหมด" }).map(([view, label]) => {
       const selected = awardAdminView === view;
       return `<button type="button" role="tab" id="award-tab-${view}" aria-selected="${selected}" aria-controls="award-panel-${view}" tabindex="${selected ? 0 : -1}" class="${selected ? "active" : ""}" onclick="awardAdminView='${view}';admin();document.getElementById(this.id)?.focus({preventScroll:true})">${label}</button>`;
     }).join("");
   }
-  if (content) content.style.display = awardAdminView === "content" ? "" : "none";
+  if (content) {
+    content.style.display = awardAdminView === "content" ? "" : "none";
+    content.innerHTML = awardAdminContentForm();
+  }
   if (records) {
     records.classList.add("award-records-panel");
     records.style.display = awardAdminView === "records" ? "" : "none";
-  }
-  if (awardAdminView === "records") {
-    table?.setAttribute("role", "table");
-    table?.querySelectorAll("thead, tbody").forEach((group) => group.setAttribute("role", "rowgroup"));
-    table?.querySelectorAll("tr").forEach((row) => row.setAttribute("role", "row"));
-    table?.querySelectorAll("th").forEach((cell) => cell.setAttribute("role", "columnheader"));
-    table?.querySelectorAll("td").forEach((cell) => cell.setAttribute("role", "cell"));
-    table?.querySelectorAll("tbody tr").forEach((row) => {
-      const actions = row.querySelector(".actions");
-      const edit = actions?.querySelector('button[onclick^="openForm"]');
-      const remove = actions?.querySelector('button[onclick^="removeItem"]');
-      const id = (edit?.getAttribute("onclick") || "").match(/openForm\('awards','([^']+)'\)/)?.[1];
-      if (!id || !actions || !edit || !remove) return;
-      const title = row.querySelector(".award-table-title")?.textContent || "";
-      actions.insertAdjacentHTML("afterbegin", `<button type="button" class="icon-btn" data-award-assign onclick="openAwardAssignments('${id}')">+ Section</button>`);
-      edit.outerHTML = awardAdminAction("edit", edit.getAttribute("onclick"), `แก้ไข ${title}`);
-      remove.outerHTML = awardAdminAction("trash", remove.getAttribute("onclick"), `ลบ ${title}`);
-    });
+    records.innerHTML = `<div class="panel-head"><h2>รางวัลทั้งหมด ${db.awards.length} รายการ</h2><input type="search" aria-label="ค้นหาชื่อรางวัลหรือเวที" placeholder="ค้นหาชื่อรางวัลหรือเวที" value="${escapePageText(awardAdminQuery)}" oninput="filterAwardAdminRecords(this.value)"></div><table class="data-table" role="table"><colgroup><col class="award-col-title"><col><col><col><col class="award-col-actions"></colgroup><thead role="rowgroup"><tr role="row">${["ชื่อรางวัล", "ศิลปิน", "วันที่", "แสดงใน", "จัดการ"].map((label) => `<th role="columnheader" scope="col">${label}</th>`).join("")}</tr></thead><tbody role="rowgroup">${renderAwardAdminRecords()}</tbody></table>`;
   }
   tabs?.insertAdjacentHTML("afterend", awardAdminView === "manage" ? unifiedAwardAdminPanel() : '<div class="unified-award-admin" hidden></div>');
   for (const [view, panel] of Object.entries({ content, manage: main.querySelector(".unified-award-admin"), records })) {
     if (!panel) continue;
-    panel.id = `award-panel-${view}`;
+    panel.id = "award-panel-" + view;
     panel.setAttribute("role", "tabpanel");
-    panel.setAttribute("aria-labelledby", `award-tab-${view}`);
+    panel.setAttribute("aria-labelledby", "award-tab-" + view);
   }
 };
 

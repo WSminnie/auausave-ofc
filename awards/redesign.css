@@ -1,0 +1,446 @@
+/* Public Awards page (/awards). Every rule is scoped to .aw-page. */
+.aw-page {
+  --aw-ink: #1b1114;
+  background: var(--aw-ink);
+  color: var(--aw-ink);
+}
+.aw-page :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.aw-page .is-auausave {
+  --aw-tone: #ff8a75;
+}
+.aw-page .is-auau {
+  --aw-tone: #a9d2e8;
+}
+.aw-page .is-save {
+  --aw-tone: #ffd9d1;
+}
+.aw-page .is-other {
+  --aw-tone: #f7f5ef;
+}
+.aw-page button {
+  border: 0;
+  color: var(--aw-ink);
+  cursor: pointer;
+}
+.aw-page :is(a, button):focus-visible {
+  outline: 3px solid var(--aw-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+.aw-hero :is(a, button):focus-visible {
+  outline-color: #fff;
+  box-shadow: 0 0 0 2px var(--aw-ink);
+}
+
+/* Same frame and spacing as the Presenters hero. */
+.aw-hero {
+  padding: 56px 0 72px;
+  color: #fff;
+}
+.aw-hero-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 48px;
+}
+.aw-hero-copy {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.aw-hero h1 {
+  color: #fff;
+  font-size: clamp(52px, 8vw, 112px);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.aw-hero-copy p {
+  margin-top: 26px;
+  max-width: 44ch;
+  color: #e3cfd3;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.aw-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+.aw-page .aw-jumps button {
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: 25px;
+  background: var(--aw-tone);
+  font-size: 16px;
+  font-weight: 700;
+}
+.aw-latest {
+  flex: 1 1 520px;
+  min-width: 0;
+}
+.aw-latest h2 {
+  margin-bottom: 14px;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.aw-latest > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.aw-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  transition: transform 0.18s ease;
+}
+/* Same lift as the Presenters cards; touch screens have no hover. */
+@media (hover: hover) {
+  .aw-card:hover {
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-card {
+    transition: none;
+  }
+}
+/* Hover only lifts the card: no colour change and no underline. */
+.aw-page a.aw-card:hover {
+  color: inherit;
+}
+.aw-page a.aw-card,
+.aw-page a.aw-card:hover * {
+  text-decoration: none;
+}
+.aw-poster {
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 18px;
+  background: #e6e0d6;
+  object-fit: cover;
+}
+.aw-poster-empty {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 16px;
+  color: #5d5a55;
+  font-weight: 600;
+  text-align: center;
+}
+.aw-card-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 14px;
+}
+.aw-page .aw-name {
+  color: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.aw-keep {
+  white-space: nowrap;
+}
+.aw-subtitle,
+.aw-detail,
+.aw-date {
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.aw-subtitle {
+  margin-top: 2px;
+  text-wrap: balance;
+}
+.aw-detail,
+.aw-date {
+  color: #5d5a55;
+}
+.aw-detail {
+  margin-top: 3px;
+  text-wrap: balance;
+}
+:is(.aw-name, .aw-subtitle) + .aw-date {
+  margin-top: 3px;
+}
+.aw-tag {
+  align-self: flex-start;
+  margin-bottom: 9px;
+  padding: 3px 12px;
+  border-radius: 14px;
+  background: var(--aw-tone);
+  color: var(--aw-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 700;
+}
+.aw-latest .aw-poster {
+  border-radius: 16px;
+}
+.aw-page .aw-latest .aw-name {
+  font-size: 15px;
+}
+.aw-latest .aw-date {
+  color: #e3cfd3;
+}
+
+.aw-browser {
+  padding: 52px 0 80px;
+  background: #f7f5ef;
+}
+.aw-page [data-award-browser] {
+  scroll-margin-top: 122px;
+}
+.aw-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.aw-head h2 {
+  color: inherit;
+  font-size: 46px;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+.aw-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.aw-page .aw-filters button {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 22px;
+  background: #ebe6de;
+  font-size: 15px;
+  font-weight: 600;
+}
+.aw-page .aw-filters button[aria-pressed="true"] {
+  background: var(--aw-tone);
+}
+.aw-page .aw-filters .is-all[aria-pressed="true"],
+.aw-page .aw-filters .is-other[aria-pressed="true"] {
+  background: var(--aw-ink);
+  color: #fff;
+}
+.aw-subfilters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 26px;
+  margin-top: 8px;
+}
+.aw-page .aw-subfilters button {
+  min-height: 44px;
+  padding: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.aw-page .aw-subfilters button[aria-pressed="true"] {
+  border-bottom-color: var(--aw-ink);
+}
+.aw-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 272px));
+  justify-content: space-between;
+  gap: 52px 20px;
+  margin-top: 34px;
+}
+.aw-page .aw-more {
+  display: block;
+  min-height: 52px;
+  margin: 56px auto 0;
+  padding: 0 30px;
+  border-radius: 26px;
+  background: var(--aw-ink);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Award posters are taller than partner posters. The date moves up beside the section name
+   and the row gives back the rest, so both heroes end at the same height. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .aw-latest > div {
+    margin-bottom: -32px;
+  }
+}
+@media (min-width: 1200px) {
+  .aw-latest > div {
+    margin-bottom: calc(17px - 5%);
+  }
+  .aw-latest .aw-card-body {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    row-gap: 9px;
+  }
+  .aw-latest .aw-tag {
+    margin: 0;
+  }
+  .aw-page .aw-latest .aw-name {
+    grid-area: 2 / 1 / 3 / 3;
+    font-size: clamp(14px, calc((100vw - 1000px) / 28), 15px);
+    line-height: 21px;
+  }
+  .aw-latest .aw-date {
+    grid-area: 1 / 2;
+    margin: 0;
+    text-align: right;
+  }
+}
+/* One or two awards: the text sits beside the poster so the row does not look empty. */
+@media (min-width: 1101px) {
+  .aw-grid.is-few {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+  .is-few .aw-card {
+    flex-direction: row;
+  }
+  .is-few .aw-poster {
+    width: min(272px, 56%);
+    align-self: flex-start;
+  }
+  .is-few .aw-card-body {
+    flex: 1;
+    padding: 8px 0 0 24px;
+  }
+  .aw-page .is-few .aw-name {
+    font-size: 22px;
+  }
+  .is-few :is(.aw-name, .aw-subtitle) + :is(.aw-detail, .aw-date) {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 1100px) {
+  .aw-grid {
+    grid-template-columns: repeat(3, minmax(0, 272px));
+  }
+}
+@media (max-width: 800px) {
+  .aw-hero {
+    padding: 32px 0 36px;
+  }
+  .aw-hero-grid {
+    gap: 28px;
+  }
+  .aw-hero-copy,
+  .aw-latest {
+    flex-basis: 100%;
+  }
+  .aw-hero-copy p {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+  .aw-jumps {
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .aw-page .aw-jumps button {
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  .aw-latest h2 {
+    font-size: 17px;
+  }
+  .aw-latest > div {
+    gap: 10px;
+  }
+  .aw-latest .aw-poster {
+    border-radius: 12px;
+  }
+  .aw-latest .aw-card-body {
+    padding-top: 10px;
+  }
+  .aw-tag {
+    margin-bottom: 6px;
+    padding: 2px 9px;
+    font-size: 12px;
+  }
+  .aw-page .aw-latest .aw-name,
+  .aw-latest .aw-date {
+    font-size: 12px;
+  }
+  .aw-browser {
+    padding-block: 26px 40px;
+  }
+  .aw-page [data-award-browser] {
+    scroll-margin-top: 96px;
+  }
+  .aw-head {
+    gap: 14px;
+  }
+  .aw-head h2 {
+    font-size: 30px;
+  }
+  .aw-filters {
+    gap: 6px;
+  }
+  .aw-page .aw-filters button {
+    padding: 0 13px;
+    font-size: 13px;
+  }
+  .aw-subfilters {
+    justify-content: flex-start;
+    column-gap: 18px;
+  }
+  .aw-grid {
+    gap: 26px 16px;
+    margin-top: 20px;
+  }
+  .aw-poster {
+    border-radius: 14px;
+  }
+  .aw-card-body {
+    padding-top: 10px;
+  }
+  .aw-page .aw-name {
+    font-size: 14px;
+  }
+  .aw-subtitle,
+  .aw-detail,
+  .aw-date {
+    font-size: 12px;
+  }
+  .aw-page .aw-more {
+    margin-top: 30px;
+  }
+}
+@media (max-width: 520px) {
+  .aw-hero {
+    padding: 24px 0 26px;
+  }
+  .aw-hero-grid {
+    gap: 22px;
+  }
+}
+@media (max-width: 600px) {
+  .aw-grid {
+    grid-template-columns: repeat(2, 42vw);
+    column-gap: 0;
+  }
+}

@@ -207,7 +207,7 @@ window.installProjectPresentation = function () {
     const title = q('.donation-card-head h3', ledger); title.textContent = p.status === 'closed' ? 'Donation summary' : 'Latest donations';
     const kicker = q('.donation-card-head span', ledger); if (kicker && p.status !== 'closed') kicker.remove();
     qa('.donation-ledger-head span', ledger).forEach((n, i) => n.textContent = ['DATE', 'TIME', 'AMOUNT'][i]);
-    const auto = q('.donation-card-head > b', ledger); if (auto) auto.textContent = '● AUTO UPDATE';
+    const auto = q('.donation-card-head > b', ledger); if (auto) auto.textContent = 'AUTO UPDATE';
     qa('.donation-disclaimer').forEach(n => n.remove());
     ledger.insertAdjacentHTML('beforeend', disclaimer());
     const list = q('[data-donation-list]', ledger);
