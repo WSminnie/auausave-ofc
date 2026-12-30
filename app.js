@@ -8308,6 +8308,7 @@ openForm = function (type, id) {
   if (type !== "presenters") return;
   const modal = document.querySelector("#modal");
   modal?.classList.add("presenter-image-only-modal");
+  BrandPartners.bindForm(modal?.querySelector("form"));
   const preview = modal?.querySelector("#uploadPreview_announcementImage");
   preview?.classList.add("presenter-image-preview");
   if (

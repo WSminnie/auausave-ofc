@@ -103,3 +103,102 @@ test("admin saves still work before the category column exists", async () => {
   await db.save(data);
   assert.equal("category" in client.sent[0], false);
 });
+
+test("trusted presenter forms omit role and color without losing existing values", async (t) => {
+  const path = require("node:path");
+  const { chromium, webkit, devices } = require("playwright");
+  const root = path.resolve(__dirname, "..");
+  const origin = "http://127.0.0.1:8899";
+  const useWebKit = process.env.BP_BROWSER === "webkit";
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8")
+    .replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*|supabase-[^"]*)"[^>]*><\/script>/g, "")
+    .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
+    .replace("</body>", `<script>
+      db = structuredClone(AUAUSAVE_DATA.seed);
+      db.presenters = [
+        {id:'existing-trusted',brand:'Existing Trusted',category:'trusted',artistId:'AT01',role:'Saved role',color:'#123456',year:'2026',month:'12',day:'15'},
+        {id:'existing-ambassador',brand:'Existing Ambassador',category:'ambassador',artistId:'AT01',role:'Ambassador',color:'#abcdef',year:'2026',month:'12',day:'15'}
+      ];
+      ensureHomePageSettings(); ensureLocalizationSettings();
+      window.fixtureSaves = [];
+      window.auausaveDB = {
+        session:async()=>({data:{session:{user:{email:'fixture@example.test'}}}}),
+        presenterCategoryReady:()=>true,
+        save:async data=>{fixtureSaves.push(structuredClone(data));return data;}
+      };
+      adminAuthenticated=true; adminDatabaseLoaded=true;
+      adminTab='presenters'; requestAdminAccess=async()=>admin();
+      openForm('presenters');
+      document.documentElement.classList.remove('initial-route-loading');
+    </script></body>`);
+  const browser = await (useWebKit ? webkit : chromium).launch({
+    headless: true,
+    ...(!useWebKit && process.platform === "win32" ? { channel: "msedge" } : {}),
+  });
+  t.after(() => browser.close());
+  const errors = [], productionRequests = [];
+  for (const width of [390, 768, 1440]) {
+    await t.test(`${width}px category changes, validation and saving`, async () => {
+      const context = await browser.newContext({
+        ...(useWebKit ? devices["iPhone 16 Pro Max"] : {}),
+        viewport: { width, height: 1000 }, serviceWorkers: "block",
+      });
+      t.after(() => context.close());
+      const page = await context.newPage();
+      page.on("pageerror", error => errors.push(error.message));
+      await context.route("**/*", route => {
+        const url = new URL(route.request().url());
+        if (/supabase/i.test(url.hostname)) productionRequests.push(url.href);
+        if (url.origin !== origin) return route.abort();
+        if (route.request().isNavigationRequest()) return route.fulfill({ contentType: "text/html; charset=utf-8", body: html });
+        const file = path.resolve(root, "." + decodeURIComponent(url.pathname));
+        return file.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()
+          ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
+      });
+      await page.goto(origin + "/admin/");
+      const modal = page.locator("#modal"), category = modal.locator('[name="category"]');
+      const role = modal.locator('[name="role"]'), color = modal.locator('[name="color"]');
+      assert.ok(await role.isVisible()); assert.ok(await color.isVisible());
+      await role.fill("Draft role"); await color.fill("#456789");
+      await category.selectOption("collaboration");
+      assert.ok(await role.isVisible()); assert.ok(await color.isVisible());
+      await category.selectOption("trusted");
+      assert.equal(await role.isVisible(), false); assert.equal(await color.isVisible(), false);
+      assert.ok(await role.isDisabled()); assert.ok(await color.isDisabled());
+      assert.deepEqual(await modal.locator("form").evaluate(form => {
+        const data = new FormData(form);
+        return { role: data.has("role"), color: data.has("color"), validatesRole: form.elements.role.willValidate };
+      }), { role: false, color: false, validatesRole: false });
+      await category.selectOption("ambassador");
+      assert.ok(await role.isVisible()); assert.ok(await color.isVisible());
+      assert.equal(await role.inputValue(), "Draft role"); assert.equal(await color.inputValue(), "#456789");
+      await role.fill(""); assert.equal(await role.evaluate(input => input.checkValidity()), false);
+      await category.selectOption("trusted");
+      await modal.locator('[name="brand"]').fill("New Trusted");
+      await modal.locator('[name="artistChoice"]').first().check();
+      await modal.locator('[name="adminDate"]').fill("2026-12-30");
+      await modal.locator('[type="submit"]').click();
+      await modal.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => fixtureSaves.some(s => s.presenters.some(p => p.brand === "New Trusted")));
+      assert.deepEqual(await page.evaluate(() => {
+        const item = db.presenters.find(p => p.brand === "New Trusted");
+        return { category: item.category, role: Object.hasOwn(item, "role"), color: Object.hasOwn(item, "color") };
+      }), { category: "trusted", role: false, color: false });
+      await page.evaluate(() => openForm("presenters", "existing-trusted"));
+      assert.equal(await role.isVisible(), false); assert.equal(await color.isVisible(), false);
+      await modal.locator('[name="brand"]').fill("Existing Trusted edited");
+      await modal.locator('[type="submit"]').click();
+      await modal.waitFor({ state: "hidden" });
+      assert.deepEqual(await page.evaluate(() => {
+        const item = db.presenters.find(p => p.id === "existing-trusted");
+        return [item.role, item.color];
+      }), ["Saved role", "#123456"]);
+      await page.evaluate(() => openForm("presenters", "existing-ambassador"));
+      assert.ok(await role.isVisible()); assert.ok(await color.isVisible());
+      assert.equal(await role.inputValue(), "Ambassador"); assert.equal(await color.inputValue(), "#abcdef");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+      await context.close();
+    });
+  }
+  assert.deepEqual(errors, []); assert.deepEqual(productionRequests, []);
+});

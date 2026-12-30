@@ -149,6 +149,22 @@
     });
   }
 
+  function bindForm(form) {
+    const category = form?.querySelector('[name="category"]');
+    if (!category) return;
+    const update = () => {
+      const trusted = category.value === "trusted";
+      ["role", "color"].forEach((name) => {
+        const input = form.querySelector(`[name="${name}"]`);
+        if (!input) return;
+        input.disabled = trusted;
+        input.closest(".field").style.display = trusted ? "none" : "";
+      });
+    };
+    category.addEventListener("change", update);
+    update();
+  }
+
   /* Admin: heading and description of each section. */
   function adminSections() {
     return `<div class="bp-admin-sections"><h3>หัวข้อแต่ละ section</h3><ul>${categories
@@ -189,6 +205,7 @@
 
   window.BrandPartners = {
     categories,
+    bindForm,
     adminSections,
     editSection,
     saveSection,
