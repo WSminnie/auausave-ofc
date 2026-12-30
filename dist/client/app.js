@@ -585,7 +585,6 @@ function applySyncedMediaUrls(synced, snapshot) {
         const original = snapshotItem?.[field];
         if (
           original &&
-          String(original).startsWith("data:") &&
           localItem[field] === original &&
           remoteItem[field] &&
           !String(remoteItem[field]).startsWith("data:")
@@ -643,9 +642,11 @@ async function syncDatabaseInBackground() {
     const { data } = await window.auausaveDB.session();
     if (data.session) {
       updateDatabaseStatusUi(AdminChromeText.status.saving, false);
-      const snapshot = structuredClone(db);
-      const synced = await queueDatabaseWrite(() => window.auausaveDB.save(snapshot));
-      applySyncedMediaUrls(synced, snapshot);
+      await queueDatabaseWrite(async () => {
+        const snapshot = structuredClone(db);
+        const synced = await window.auausaveDB.save(snapshot);
+        applySyncedMediaUrls(synced, snapshot);
+      });
       adminDatabaseLoaded = true;
       updateDatabaseStatusUi(AdminChromeText.status.saved, true);
       return true;

@@ -22,6 +22,13 @@
     "videos",
   ];
   const knownIds = {};
+  const knownMedia = {};
+  const tableMediaFields = {
+    artists: ["image"],
+    awards: ["image"],
+    presenters: ["logo", "announcementImage"],
+    videos: ["thumbnail"],
+  };
   // False only when loaded rows prove that the category migration has not run yet.
   let presenterCategoryReady = true;
   const storageTimestamp = () => {
@@ -39,23 +46,8 @@
     if (markerIndex < 0) return "";
     return decodeURIComponent(value.slice(markerIndex + marker.length).split("?")[0]);
   };
-  const collectStoragePaths = (value, result = new Set()) => {
-    if (typeof value === "string") {
-      const path = storagePathFromUrl(value);
-      if (path) result.add(path);
-    } else if (Array.isArray(value)) value.forEach((item) => collectStoragePaths(item, result));
-    else if (value && typeof value === "object")
-      Object.values(value).forEach((item) => collectStoragePaths(item, result));
-    return result;
-  };
-  const removeUnreferencedMedia = async (oldValue, newValue) => {
-    const oldPaths = collectStoragePaths(oldValue),
-      newPaths = collectStoragePaths(newValue);
-    const obsoletePaths = [...oldPaths].filter((path) => !newPaths.has(path));
-    if (!obsoletePaths.length) return;
-    const { error } = await client.storage.from(config.mediaBucket).remove(obsoletePaths);
-    if (error) console.warn("Storage cleanup:", error.message);
-  };
+  // A browser snapshot cannot establish that an upload is globally unreferenced.
+  // Retain files during content saves; another tab or record may still need them.
   const uploadMediaBlob = async (blob, path) => {
     const ext = blob.type.includes("video")
       ? blob.type.includes("webm")
@@ -336,12 +328,16 @@
       if (error && (table === "award_sections" || table === "award_section_assignments")) {
         result[table] = [];
         knownIds[table] = new Set();
+        knownMedia[table] = new Map();
         continue;
       }
       if (error) throw error;
       if (table === "presenters" && data.length) presenterCategoryReady = "category" in data[0];
       result[table] = data.map(mapFromDb[table]);
       knownIds[table] = new Set(data.map((row) => row.id));
+      knownMedia[table] = new Map(result[table].map(row => [row.id, {
+        local: { ...row }, remote: { ...row },
+      }]));
     }
     (result.awards || []).forEach((award) => {
       award.sectionAssignments = (result.award_section_assignments || [])
@@ -379,6 +375,8 @@
   }
 
   async function save(database) {
+    // Keep the caller's snapshot intact so it can reconcile uploaded URLs safely.
+    database = { ...database };
     database.award_section_assignments = (database.awards || []).flatMap((award) =>
       (award.sectionAssignments || []).map((assignment, index) => {
         const safe = (value) => String(value || "none").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -392,19 +390,11 @@
       }),
     );
     for (const table of tables) {
-      const mediaFields =
-        {
-          artists: ["image"],
-          awards: ["image"],
-          presenters: ["logo", "announcementImage"],
-          videos: ["thumbnail"],
-        }[table] || [];
+      const mediaFields = tableMediaFields[table] || [];
       const { data: existing, error: readError } = await client.from(table).select("*");
       if (readError) throw readError;
-      const knownBeforeSave = knownIds[table] || new Set();
-      const oldManagedRecords = (existing || [])
-        .filter((row) => knownBeforeSave.has(row.id))
-        .map(mapFromDb[table]);
+      const existingMedia = new Map((existing || []).map(row => [row.id, mapFromDb[table](row)]));
+      const submittedMedia = new Map(database[table].map(row => [row.id, { ...row }]));
       const savedSocials = table === "artists"
         ? new Map((existing || []).map(row => [row.id, row.social_links]))
         : null;
@@ -419,6 +409,13 @@
       const prepared = await Promise.all(
         database[table].map(async (record) => {
           const copy = { ...record };
+          const baseline = knownMedia[table]?.get(record.id);
+          const latest = existingMedia.get(record.id);
+          for (const field of mediaFields) {
+            if (baseline && latest &&
+                (copy[field] === baseline.local[field] || copy[field] === baseline.remote[field]))
+              copy[field] = latest[field];
+          }
           const existingLinks = savedSocials?.get(record.id);
           if (Array.isArray(existingLinks)) copy.socialLinks = existingLinks;
           if (savedAwardSubtitles && copy.subtitle === undefined) {
@@ -431,7 +428,6 @@
             if (!copy[field] || !String(copy[field]).startsWith("data:")) continue;
             const blob = await (await fetch(copy[field])).blob();
             copy[field] = await uploadMediaBlob(blob, `${table}/${record.id}/${field}`);
-            record[field] = copy[field];
           }
           return copy;
         }),
@@ -459,11 +455,12 @@
         }
         if (result.error) throw result.error;
       }
-      await removeUnreferencedMedia(oldManagedRecords, prepared);
-      knownIds[table] = new Set([
-        ...(existing || []).map((row) => row.id).filter((id) => !deletedIds.includes(id)),
-        ...localIds,
-      ]);
+      database[table] = prepared;
+      // Seeing an ID during a save does not mean this tab loaded it for editing.
+      knownIds[table] = new Set(localIds);
+      knownMedia[table] = new Map(prepared.map(row => [row.id, {
+        local: submittedMedia.get(row.id), remote: { ...row },
+      }]));
     }
     const typeRows = database.masterData.types.map((x, i) => ({
       id: x.id,
@@ -491,10 +488,7 @@
         const { error } = await client.from(table).upsert(rows, { onConflict: "id" });
         if (error) throw error;
       }
-      knownIds[table] = new Set([
-        ...(existing || []).map((row) => row.id).filter((id) => !deletedIds.includes(id)),
-        ...ids,
-      ]);
+      knownIds[table] = new Set(ids);
     }
     const { data: latestSettings, error: settingsReadError } = await client
       .from("site_settings")
@@ -526,7 +520,6 @@
       .from("site_settings")
       .upsert({ id: "homepage", settings: mergedSettings }, { onConflict: "id" });
     if (settingsError) throw settingsError;
-    await removeUnreferencedMedia(latestSettings?.settings || {}, mergedSettings);
     database.siteSettings = mergedSettings;
     return database;
   }
