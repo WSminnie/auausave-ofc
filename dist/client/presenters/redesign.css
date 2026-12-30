@@ -44,17 +44,18 @@
 .bp-jumps {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   margin-top: 30px;
 }
 .bp-jumps button {
-  min-height: 50px;
-  padding: 0 24px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 0;
   border-radius: 25px;
   color: var(--bp-ink);
-  font-size: 16px;
+  font-size: clamp(12.5px, 1vw, 15px);
   font-weight: 700;
+  white-space: nowrap;
 }
 .bp-page .bp-jumps .is-ambassador,
 .bp-section.is-ambassador {
@@ -190,23 +191,12 @@
   width: min(292px, 78vw);
   scroll-snap-align: start;
 }
-/* Three or fewer works fill the row instead of scrolling. */
+/* Three or fewer works need no scrolling; cards keep the same size as in the carousel. */
 .bp-row.is-static {
   flex-wrap: wrap;
-  gap: 32px 18px;
+  row-gap: 32px;
   padding-inline: 0;
   overflow: visible;
-}
-.is-static .bp-group {
-  flex: var(--bp-count) 1 min(100%, calc(var(--bp-count) * 338px - 18px));
-  max-width: calc(var(--bp-count) * 448px - 18px);
-}
-.is-static .bp-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-}
-.is-static .bp-card {
-  width: auto;
 }
 
 .bp-card {
@@ -277,9 +267,6 @@
   place-items: center;
   font-weight: 700;
 }
-.is-static .bp-logo {
-  width: 17%;
-}
 .bp-badge {
   align-self: flex-start;
   max-width: 100%;
@@ -337,6 +324,15 @@
   left: 5%;
   border-width: 3px;
 }
+/* Beside the logo, so names and dates line up whether or not a work has a role. */
+.bp-latest .bp-badge {
+  position: absolute;
+  top: 5px;
+  left: calc(25% + 8px);
+  max-width: calc(75% - 8px);
+  padding: 2px 7px;
+  font-size: 10px;
+}
 .bp-latest .bp-logo-text {
   color: var(--bp-ink);
 }
@@ -356,19 +352,6 @@
     max-width: none;
     padding-inline: var(--bp-gutter);
     overflow-x: auto;
-  }
-  .is-static .bp-group {
-    flex: none;
-    max-width: none;
-  }
-  .is-static .bp-cards {
-    display: flex;
-  }
-  .is-static .bp-card {
-    width: min(292px, 78vw);
-  }
-  .is-static .bp-logo {
-    width: 20%;
   }
   .bp-page .bp-latest .bp-name {
     line-height: 1.25;
@@ -476,13 +459,7 @@
     padding-inline: var(--bp-gutter);
     overflow-x: auto;
   }
-  .is-static .bp-group {
-    flex: none;
-    max-width: none;
-  }
-  .bp-cards,
-  .is-static .bp-cards {
-    display: flex;
+  .bp-cards {
     gap: 10px;
   }
   .bp-row .bp-card {
@@ -539,15 +516,14 @@
     font-size: 13px;
   }
   .bp-jumps {
-    gap: 10px 6px;
+    gap: 10px 3px;
     margin-top: 14px;
   }
   .bp-jumps button {
     position: relative;
     min-height: 34px;
-    padding: 0 12px;
-    font-size: 12px;
-    white-space: nowrap;
+    padding: 0 6px;
+    font-size: clamp(10px, 2.85vw, 13px);
   }
   .bp-jumps button::after {
     content: "";
@@ -562,8 +538,11 @@
     gap: 8px;
   }
   .bp-latest .bp-badge {
-    padding: 1px 5px;
-    font-size: 8px;
+    left: calc(25% + 4px);
+    max-width: calc(75% - 4px);
+    padding: 1px 4px;
+    font-size: clamp(7px, 1.95vw, 9px);
+    letter-spacing: -0.02em;
   }
   .bp-page .bp-latest .bp-name {
     font-size: 12px;
@@ -603,6 +582,11 @@
   }
   .bp-row .bp-date {
     font-size: 11px;
+  }
+}
+@media (max-width: 350px) {
+  .bp-latest .bp-card-body {
+    padding-top: calc(10% + 18px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

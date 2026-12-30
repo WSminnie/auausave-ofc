@@ -46,6 +46,13 @@ test("latest partners use dates from both categories; content and links are safe
   assert.doesNotMatch(html, /javascript:|<b>new/);
 });
 
+test("latest partners shorten long roles; section cards keep the full role", () => {
+  const html = page([item("a", { role: " Faces of Campaign – MIRACLE C " }), item("b", { role: "Pre-launch Friend" })]).markup();
+  const latest = html.slice(html.indexOf("Latest partners"), html.indexOf("bp-section "));
+  assert.match(latest, /bp-badge">Faces of Campaign</);
+  assert.match(latest, /bp-badge">Pre-launch Friend</);
+  assert.match(sectionOf(html, "ambassador"), /MIRACLE C/);
+});
 test("trusted by uses the same cards as the other sections, and is hidden without any", () => {
   const html = page([item("a"), item("New", { category: "trusted", month: 12 })]).markup();
   assert.match(sectionOf(html, "trusted"), /#AUAUSAVE<span>2026<[\s\S]*bp-badge">Presenter<[\s\S]*>New<\/h4>/);

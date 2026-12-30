@@ -57,7 +57,10 @@
     });
   }
 
-  function card(item, heading = "h4") {
+  // The hero is a summary: "Brand Presenter - Body Oil" shows as "Brand Presenter" there.
+  const shortRole = (role) => String(role || "").trim().split(/\s+[-–—]\s+/)[0];
+
+  function card(item, heading = "h4", role = item.role) {
     const url = webUrl(item.url),
       tag = url ? "a" : "article";
     const poster = item.announcementImage
@@ -70,7 +73,7 @@
             .slice(0, 2)
             .toUpperCase(),
         )}</span>`;
-    return `<${tag} class="bp-card is-${categoryId(item)}" title="${esc(item.brand)}"${url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : ""}>${poster}<span class="bp-card-body">${logo}${item.role ? `<span class="bp-badge">${esc(item.role)}</span>` : ""}<${heading} class="bp-name">${esc(item.brand)}</${heading}><span class="bp-date">${esc(dateText(item))}</span></span></${tag}>`;
+    return `<${tag} class="bp-card is-${categoryId(item)}" title="${esc(item.brand)}"${url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : ""}>${poster}<span class="bp-card-body">${logo}${role ? `<span class="bp-badge">${esc(role)}</span>` : ""}<${heading} class="bp-name">${esc(item.brand)}</${heading}><span class="bp-date">${esc(dateText(item))}</span></span></${tag}>`;
   }
 
   const arrow = (direction) =>
@@ -91,7 +94,7 @@
     )
       .map(
         (group) =>
-          `<div class="bp-group" style="--bp-count:${group.items.length}"><h3 class="bp-group-title">${esc(group.name)}<span>${esc(group.year)}</span></h3><div class="bp-cards">${group.items.map((item) => card(item)).join("")}</div></div>`,
+          `<div class="bp-group"><h3 class="bp-group-title">${esc(group.name)}<span>${esc(group.year)}</span></h3><div class="bp-cards">${group.items.map((item) => card(item)).join("")}</div></div>`,
       )
       .join("")}</div></section>`;
   }
@@ -109,7 +112,7 @@
           `<button type="button" class="is-${category.id}" data-bp-jump="${category.id}">${esc(category.label)}</button>`,
       )
       .join("");
-    return `<main class="bp-page"><section class="bp-hero"><div class="container bp-hero-grid"><div class="bp-hero-copy"><h1>${esc(content.title)}</h1>${content.description ? `<p>${esc(content.description)}</p>` : ""}<div class="bp-jumps">${jumps}</div></div>${latest.length ? `<div class="bp-latest"><h2>Latest partners</h2><div>${latest.map((item) => card(item, "h3")).join("")}</div></div>` : ""}</div></section>${categories.map(section).join("") || '<div class="empty">ยังไม่มีข้อมูลพรีเซนเตอร์</div>'}</main>`;
+    return `<main class="bp-page"><section class="bp-hero"><div class="container bp-hero-grid"><div class="bp-hero-copy"><h1>${esc(content.title)}</h1>${content.description ? `<p>${esc(content.description)}</p>` : ""}<div class="bp-jumps">${jumps}</div></div>${latest.length ? `<div class="bp-latest"><h2>Latest partners</h2><div>${latest.map((item) => card(item, "h3", shortRole(item.role))).join("")}</div></div>` : ""}</div></section>${categories.map(section).join("") || '<div class="empty">ยังไม่มีข้อมูลพรีเซนเตอร์</div>'}</main>`;
   }
 
   function bind(root) {
