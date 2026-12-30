@@ -11,7 +11,7 @@ function page(presenters, sections) {
     db: { presenters, siteSettings: { presenterDates: {} } },
     escapePageText: (v) => String(v).replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`),
     canonicalArtistId: (id) => id,
-    sortedArtists: () => ["AT02", "AT03", "AT01", "AT04"].map((id) => ({ id })),
+    sortedArtists: () => ["AT03", "AT04", "AT01", "AT02"].map((id) => ({ id })),
     artistName: (id) => ({ AT02: "AUAU", AT03: "SAVE", AT04: "MHIIPREAW" })[id] || id,
     pageText: () => ({ title: "BRAND PARTNERS", description: "Text", sections }),
     presenterYears: (items) => [...new Set(items.map((i) => i.year))].sort().reverse(),
@@ -25,10 +25,10 @@ function page(presenters, sections) {
 const item = (id, extra = {}) => ({ id, brand: id, role: "Presenter", artistId: "AT01", year: "2026", ...extra });
 const sectionOf = (html, id) => html.match(new RegExp(`<section class="bp-section is-${id}[\\s\\S]*?</section>`))?.[0] || "";
 
-test("groups put the pair first, then artists and years, and include every artist", () => {
+test("groups run newest year first, then the pair, Auau, Save and every other artist", () => {
   const B = page([]);
   const rows = [item("m", { artistId: "AT04" }), item("s", { artistId: "AT03", year: "2025" }), item("a", { artistId: "AT02" }), item("old", { year: "2025" }), item("new")];
-  assert.deepEqual(Array.from(B.groups(rows), (g) => `${g.name} ${g.year}`), ["#AUAUSAVE 2026", "#AUAUSAVE 2025", "AUAU 2026", "SAVE 2025", "MHIIPREAW 2026"]);
+  assert.deepEqual(Array.from(B.groups(rows), (g) => `${g.name} ${g.year}`), ["#AUAUSAVE 2026", "AUAU 2026", "MHIIPREAW 2026", "#AUAUSAVE 2025", "SAVE 2025"]);
 });
 test("missing categories stay with ambassadors; four works turn on scrolling", () => {
   const three = page([item("a"), ...["x", "y", "z"].map((id) => item(id, { category: "collaboration" }))]).markup();

@@ -39,22 +39,30 @@
     return [monthName ? day : "", monthName, item.year].filter(Boolean).join(" ");
   }
 
-  // Artist first, then newest year. Groups come from the data, so a new artist or year appears by itself.
+  // Newest year first; within a year AuauSave, Auau, Save, then everyone else. Groups come from the data, so a new artist or year appears by itself.
   function groups(items) {
-    const order = sortedArtists().map((artist) => canonicalArtistId(artist.id));
+    const order = [
+      "AT01",
+      "AT02",
+      "AT03",
+      ...sortedArtists().map((artist) => canonicalArtistId(artist.id)),
+    ];
     const rank = (id) => (order.includes(id) ? order.indexOf(id) : order.length);
     const ids = [...new Set(items.map((item) => canonicalArtistId(item.artistId)))].sort(
-      (a, b) => Number(b === "AT01") - Number(a === "AT01") || rank(a) - rank(b),
+      (a, b) => rank(a) - rank(b),
     );
-    return ids.flatMap((id) => {
-      const mine = items.filter((item) => canonicalArtistId(item.artistId) === id);
-      const name = id === "AT01" ? "#AUAUSAVE" : artistName(id);
-      return presenterYears(mine).map((year) => ({
-        name,
-        year,
-        items: orderedPresentersForYear(mine, year),
-      }));
-    });
+    return presenterYears(items).flatMap((year) =>
+      ids
+        .map((id) => ({
+          name: id === "AT01" ? "#AUAUSAVE" : artistName(id),
+          year,
+          items: orderedPresentersForYear(
+            items.filter((item) => canonicalArtistId(item.artistId) === id),
+            year,
+          ),
+        }))
+        .filter((group) => group.items.length),
+    );
   }
 
   // The hero is a summary: "Brand Presenter - Body Oil" shows as "Brand Presenter" there.

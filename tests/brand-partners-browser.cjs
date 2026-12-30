@@ -61,8 +61,8 @@ test("Brand Partners public page, mock admin saves and unchanged Home at four wi
       await page.goto(origin + "/fixture.html#presenters");
       await page.waitForSelector(".bp-page");
       assert.equal(await page.locator(".bp-hero h1").innerText(), "BRAND PARTNERS");
-      assert.deepEqual(await page.locator('.is-ambassador > .bp-row .bp-group-title').allTextContents(), ["#AUAUSAVE2026", "#AUAUSAVE2025", "AUAU2027", "SAVE2026", "FIXTURE ARTIST2028"]);
-      assert.deepEqual(await page.locator('.is-ambassador .bp-group').first().locator(".bp-name").allTextContents(), ["Partner Three", "Partner One", "Partner Two"]);
+      assert.deepEqual(await page.locator('.is-ambassador > .bp-row .bp-group-title').allTextContents(), ["FIXTURE ARTIST2028", "AUAU2027", "#AUAUSAVE2026", "SAVE2026", "#AUAUSAVE2025"]);
+      assert.deepEqual(await page.locator('.is-ambassador .bp-group').filter({ hasText: "#AUAUSAVE2026" }).locator(".bp-name").allTextContents(), ["Partner Three", "Partner One", "Partner Two"]);
       assert.deepEqual(await page.locator(".bp-latest .bp-name").allTextContents(), ["Future Partner", "Auau Partner", "SENKA"]);
       assert.equal(await page.locator('.is-collaboration .bp-row.is-static .bp-card').count(), 3);
       assert.equal(await page.locator('.is-collaboration [data-bp-scroll]').count(), 0);
