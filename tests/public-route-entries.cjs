@@ -57,3 +57,11 @@ test('GitHub Pages fallback recovers dynamic details without changing the final 
   }
   assert.deepEqual(redirects('404.html', 'https://auausaveth.com/unknown'), []);
 });
+test('every shareable entry page carries the same share image as the home page', () => {
+  const image = (file) => fs.readFileSync(file, 'utf8').match(/property="og:image" content="([^"]+)"/)?.[1];
+  const tabs = ['', 'profile/', 'schedule/', 'journey/', 'awards/'];
+  const artists = ['auautnp', 'savewrg', 'mhiipraew'].flatMap((artist) => tabs.map((tab) => artist + '/' + tab));
+  for (const page of ['artists/', 'auausave/', 'awards/', 'presenters/', 'projects/', 'schedule/', 'series/', ...artists])
+    assert.equal(image(page + 'index.html'), image('index.html'), page);
+  assert.ok(fs.existsSync(new URL(image('index.html')).pathname.slice(1)));
+});
