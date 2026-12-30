@@ -310,11 +310,22 @@
     }),
   };
 
-  async function load() {
+  // Only the first public page load may use the reads started by early-data.js.
+  async function takeEarlyResponses() {
+    const pending = window.earlyPublicData;
+    window.earlyPublicData = null;
+    const early = pending ? await pending : null;
+    if (!early) return null;
+    const responses = [...tables, "event_types", "series", "homepage", "event_orders"].map((key) => early[key]);
+    return responses.every(Boolean) ? responses : null;
+  }
+
+  async function load({ early = false } = {}) {
     const result = { masterData: { types: [], series: [] } };
     // These reads are independent; keep response processing in the original
     // order so mapping, optional-table fallbacks and error priority stay intact.
-    const responses = await Promise.all([
+    const earlyResponses = early ? await takeEarlyResponses() : null;
+    const responses = earlyResponses || await Promise.all([
       ...tables.map((table) => client.from(table).select("*")),
       client.from("event_types").select("*").order("sort_order"),
       client.from("series").select("*").order("name"),

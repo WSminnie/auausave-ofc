@@ -5,8 +5,24 @@ seed.events = [
     seed.events.map((e) => [`${e.date}|${e.title.toLowerCase().replace(/\s+/g, " ")}`, e]),
   ).values(),
 ];
-let db =
-  JSON.parse(localStorage.getItem("auausave-house-db-v9") || "null") || structuredClone(seed);
+const cachedDatabase = JSON.parse(localStorage.getItem("auausave-house-db-v9") || "null");
+// Identifies the server data behind the cached copy, before defaults are filled in.
+const DATA_SIGNATURE_KEY = "auausave-house-db-signature";
+function dataSignature(value) {
+  const text = JSON.stringify(value);
+  let first = 5381,
+    second = 52711;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    first = Math.imul(first, 33) ^ code;
+    second = Math.imul(second, 31) ^ code;
+  }
+  return `${text.length}-${first >>> 0}-${second >>> 0}`;
+}
+let db = cachedDatabase || structuredClone(seed);
+// True once a returning visitor is already looking at the page from the last visit.
+let cachedPageShown = false;
+let keepScrollPosition = false;
 let eventDialogKeyboardInput = false;
 document.addEventListener("keydown", () => { eventDialogKeyboardInput = true; }, true);
 document.addEventListener("pointerdown", () => { eventDialogKeyboardInput = false; }, true);
@@ -4002,6 +4018,8 @@ admin = function () {
 
 async function connectAdminDatabase() {
   adminDatabaseStatus = AdminChromeText.status.connecting;
+  // Admin edits change the cached copy, so the next public visit must redraw from live data.
+  localStorage.removeItem(DATA_SIGNATURE_KEY);
   try {
     const localPageCopy = structuredClone(db.siteSettings?.pageCopy || {});
     const remote = await window.auausaveDB.load();
@@ -4134,11 +4152,54 @@ async function adminSignOut() {
   toast("ออกจากระบบแล้ว");
 }
 
+// Later scripts replace page renderers, so nothing may be revealed before they have all run.
+const pageScriptsReady = () =>
+  document.readyState === "loading"
+    ? new Promise((resolve) => document.addEventListener("DOMContentLoaded", resolve, { once: true }))
+    : Promise.resolve();
+function showCachedPage() {
+  // Admin always waits for live data, and Series pages reveal themselves.
+  if (!cachedDatabase || route === "admin" || /^series(?:\/|$)/.test(route)) return;
+  try {
+    router({ type: "cached" });
+    cachedPageShown = true;
+    document.documentElement.classList.remove("initial-route-loading");
+  } catch (error) {
+    console.warn("Cached page:", error.message);
+  }
+}
+function visitorIsBusy() {
+  return Boolean(
+    document.querySelector(".modal-backdrop") ||
+      [...app.querySelectorAll("input,textarea")].some(
+        (field) => field === document.activeElement || field.value !== field.defaultValue,
+      ),
+  );
+}
+function renderHydratedPage(unchanged) {
+  if (!cachedPageShown || route === "admin") {
+    router({ type: "hydrate" });
+    return;
+  }
+  // The fresh data is already in memory; do not redraw under someone reading or typing.
+  if (unchanged || visitorIsBusy()) return;
+  const top = window.scrollY;
+  keepScrollPosition = true;
+  try {
+    router({ type: "hydrate" });
+  } finally {
+    keepScrollPosition = false;
+  }
+  window.scrollTo({ top, left: 0, behavior: "instant" });
+}
 async function hydrateFromSupabase() {
   if (!window.auausaveDB) return;
   try {
     const localPageCopy = structuredClone(db.siteSettings?.pageCopy || {});
-    const remote = await window.auausaveDB.load();
+    const remote = await window.auausaveDB.load({ early: true });
+    const signature = dataSignature(remote);
+    const unchanged = signature === localStorage.getItem(DATA_SIGNATURE_KEY);
+    await pageScriptsReady();
     db = remote;
     ensureDexxEventType();
     const homepageOrderNeedsMigration =
@@ -4159,8 +4220,9 @@ async function hydrateFromSupabase() {
     ensureLocalizationSettings();
     restoreNewerLocalPageCopy(localPageCopy);
     localStorage.setItem("auausave-house-db-v9", JSON.stringify(db));
+    localStorage.setItem(DATA_SIGNATURE_KEY, signature);
     if (homepageOrderNeedsMigration) save();
-    router({ type: 'hydrate' });
+    renderHydratedPage(unchanged);
   } catch (error) {
     console.info("Supabase ยังไม่พร้อม:", error.message);
   }
@@ -4197,6 +4259,7 @@ function router(event) {
   if (!(event?.type === 'hydrate' && /^series(?:\/|$)/.test(route) && app.querySelector('.series-detail-page'))) scrollPageToTop();
 }
 function scrollPageToTop() {
+  if (keepScrollPosition) return;
   if (window.homeArtistAnchorRequested && route === 'home') {
     requestAnimationFrame(() => {
       if (route !== 'home') return;
@@ -4212,7 +4275,9 @@ function scrollPageToTop() {
     requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "auto" }));
   });
 }
-window.addEventListener("pageshow", () => {
+window.addEventListener("pageshow", (event) => {
+  // A page shown from cache may already have been scrolled when loading finishes.
+  if (cachedPageShown && !event.persisted) return;
   scrollPageToTop();
 });
 setTimeout(() => document.documentElement.classList.remove("initial-route-loading"), 10000);
@@ -8407,7 +8472,7 @@ hydrateFromSupabase = async function () {
       save();
     }
   } finally {
-    if (!document.querySelector('.series-detail-page')) scrollPageToTop();
+    if (!cachedPageShown && !document.querySelector('.series-detail-page')) scrollPageToTop();
     requestAnimationFrame(() =>
       requestAnimationFrame(() =>
         document.documentElement.classList.remove("initial-route-loading"),
@@ -8433,6 +8498,7 @@ homeTimelineSection = function (...args) {
 
 window.installProjectPresentation?.();
 router();
+pageScriptsReady().then(showCachedPage);
 hydrateFromSupabase();
 
 /* Fanbase socials: managed in siteSettings so Supabase syncs them with the rest of the site. */

@@ -53,7 +53,7 @@ test('event create and edit include participation in the first save and allow cl
 
 test('database mapping roundtrips conditions and legacy rows remain unspecified',()=>{
  const source=fs.readFileSync('supabase-db.js','utf8'),c=setup();
- vm.runInContext(source.slice(sourceIndex(source, '  const mapFromDb ='),sourceIndex(source, '  async function load()')),c);
+ vm.runInContext(source.slice(sourceIndex(source, '  const mapFromDb ='),sourceIndex(source, '  async function load(')),c);
  const maps=vm.runInContext('({from:mapFromDb.events,to:mapToDb.events})',c);
  const event={id:'e1',date:'2026-09-12',title:'Test',participation:{access:'private',gathering:true,gifts:false}};
  assert.deepEqual(JSON.parse(JSON.stringify(maps.from(maps.to(event)).participation)),event.participation);

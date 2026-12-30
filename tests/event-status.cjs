@@ -20,7 +20,7 @@ test('form status saves on first write, reloads through mapper, and can return t
  vm.runInContext(app.slice(sourceIndex(app, 'function submitForm(e, type, id)'),sourceIndex(app, 'const submitFormBase = submitForm;')),c);
  c.submitForm({preventDefault(){},target:new Map([['title','Test'],['statusSource','https://example.com/notice'],['eventStatus','postponed']])},'events','');
  assert.equal(c.db.events[0].eventStatus,'postponed');
- const adapter=fs.readFileSync('supabase-db.js','utf8');vm.runInContext(adapter.slice(sourceIndex(adapter, '  const mapFromDb ='),sourceIndex(adapter, '  async function load()')),c);
+ const adapter=fs.readFileSync('supabase-db.js','utf8');vm.runInContext(adapter.slice(sourceIndex(adapter, '  const mapFromDb ='),sourceIndex(adapter, '  async function load(')),c);
  const maps=vm.runInContext('({from:mapFromDb.events,to:mapToDb.events})',c);
  assert.equal(maps.from(maps.to(c.db.events[0])).statusSource,'https://example.com/notice');assert.equal(maps.from(maps.to(c.db.events[0])).eventStatus,'postponed');assert.equal(maps.from({}).eventStatus,'scheduled');
  c.submitForm({preventDefault(){},target:new Map([['eventStatus','scheduled']])},'events',c.db.events[0].id);

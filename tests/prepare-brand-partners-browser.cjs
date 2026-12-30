@@ -5,6 +5,7 @@ const path = require("node:path");
 function fixtureHtml(entry = "index.html") {
   return fs.readFileSync(path.join(__dirname, "..", entry), "utf8")
     .replace(/<script src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase|\/?supabase-)[^"]*"[^>]*><\/script>/g, "")
+    .replace(/<link rel="preload" as="script"[^>]*>/g, "")
     .replace("</body>", '<script src="/tests/brand-partners-browser-fixture.js"></script></body>');
 }
 

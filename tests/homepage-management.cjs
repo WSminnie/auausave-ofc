@@ -77,7 +77,7 @@ test('retired directory routes, entries and hashes go Home, individual artist UR
 
 test('retired artist hash keeps its section target through router and pageshow scroll calls', () => {
   const source = fs.readFileSync('app.js', 'utf8'), calls = [], frames = [];
-  const ctx = vm.createContext({ route: 'home', window: { homeArtistAnchorRequested: true, scrollTo: () => calls.push('top') },
+  const ctx = vm.createContext({ route: 'home', keepScrollPosition: false, window: { homeArtistAnchorRequested: true, scrollTo: () => calls.push('top') },
     document: { querySelector: () => ({ scrollIntoView: () => calls.push('artists') }) }, requestAnimationFrame: fn => frames.push(fn) });
   vm.runInContext(source.slice(sourceIndex(source, 'function scrollPageToTop()'), sourceIndex(source, 'window.addEventListener("pageshow"')), ctx);
   ctx.scrollPageToTop(); ctx.scrollPageToTop();
