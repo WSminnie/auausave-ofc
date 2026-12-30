@@ -68,6 +68,17 @@ test("admin sidebar navigation, persistence, badge and responsive drawer", async
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.clock.install({ time: new Date("2026-12-04T05:00:00Z") });
+  const setViewportSize = async (viewport) => {
+    await page.setViewportSize(viewport);
+    await page.waitForFunction(() => {
+      const sidebar = document.querySelector(".admin-sidebar");
+      return (
+        sidebar &&
+        !adminSidebarDrawerOpen &&
+        sidebar.classList.contains("is-collapsed") === adminSidebarIsCollapsed()
+      );
+    });
+  };
   await page.route(/https:\/\//, (route) => {
     if (
       process.argv.includes("--visual-fonts") &&
@@ -181,13 +192,13 @@ test("admin sidebar navigation, persistence, badge and responsive drawer", async
       await page.locator('.sidebar [aria-current="page"]').getAttribute("data-admin-tab"),
       "events",
     );
-    await page.setViewportSize({ width: 390, height: 844 });
+    await setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Open menu" }).click();
     await page.goBack();
     await page.waitForSelector(".dashboard-main");
     assert.equal(new URL(page.url()).searchParams.get("tab"), null);
     assert.equal(await page.locator(".sidebar").isVisible(), false);
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await setViewportSize({ width: 1440, height: 900 });
   });
   await t.test("active Artist returns to directory", async () => {
     await page.locator('.sidebar a[data-admin-tab="artists"]').click();
@@ -200,7 +211,7 @@ test("admin sidebar navigation, persistence, badge and responsive drawer", async
     await page.locator('.sidebar a[data-admin-tab="dashboard"]').click();
   });
   await t.test("tablet defaults to 76px rail and expands over content", async () => {
-    await page.setViewportSize({ width: 834, height: 1194 });
+    await setViewportSize({ width: 834, height: 1194 });
     await page.reload();
     await page.waitForSelector(".dashboard-main");
     assert.equal((await page.locator(".sidebar").boundingBox()).width, 76);
@@ -239,7 +250,7 @@ test("admin sidebar navigation, persistence, badge and responsive drawer", async
   await t.test(
     "mobile drawer traps focus and closes on Escape, backdrop and navigation",
     async () => {
-      await page.setViewportSize({ width: 390, height: 844 });
+      await setViewportSize({ width: 390, height: 844 });
       assert.equal(await page.locator(".sidebar").isVisible(), false);
       const open = page.getByRole("button", { name: "Open menu" });
       assert.equal((await page.locator(".admin-mobile-header").boundingBox()).height, 60);
@@ -295,13 +306,15 @@ test("admin sidebar navigation, persistence, badge and responsive drawer", async
     ]) {
       await page.getByRole("button", { name: "Open menu" }).click();
       await page.locator(`.sidebar a[data-admin-tab="${tab}"]`).click();
+      // The lazy Series editor replaces its loading shell when its scripts arrive.
+      if (tab === "series") await page.locator(".series-admin [data-series-manager]").waitFor();
       await page.getByRole("button", { name: "Open menu" }).waitFor({ state: "visible" });
       assert.equal(
         await page.locator('.sidebar [aria-current="page"]').getAttribute("data-admin-tab"),
         tab,
       );
     }
-    await page.setViewportSize({ width: 768, height: 900 });
+    await setViewportSize({ width: 768, height: 900 });
     assert.equal((await page.locator(".sidebar").boundingBox()).width, 76);
     assert.equal(await page.getByRole("button", { name: "Open menu" }).isVisible(), false);
   });
@@ -309,7 +322,7 @@ test("admin sidebar navigation, persistence, badge and responsive drawer", async
     "all admin pages use English chrome on desktop, rail and mobile drawer",
     async () => {
       for (const width of [1440, 834, 390]) {
-        await page.setViewportSize({ width, height: 900 });
+        await setViewportSize({ width, height: 900 });
         for (const tab of [
           "dashboard",
           "analytics",
@@ -372,7 +385,7 @@ test("admin sidebar navigation, persistence, badge and responsive drawer", async
     },
   );
   await t.test("mobile filter sheet changes the shared range and restores focus", async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => {
       adminTab = "dashboard";
       admin();
@@ -418,7 +431,7 @@ test("admin sidebar navigation, persistence, badge and responsive drawer", async
       admin();
     });
     for (const width of [320, 375, 390, 767, 768, 834, 1024, 1279, 1280, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
+      await setViewportSize({ width, height: 900 });
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
         `document overflow at ${width}`,
