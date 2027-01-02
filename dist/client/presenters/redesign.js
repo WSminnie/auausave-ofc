@@ -48,7 +48,7 @@
       ...sortedArtists().map((artist) => canonicalArtistId(artist.id)),
     ];
     const rank = (id) => (order.includes(id) ? order.indexOf(id) : order.length);
-    const ids = [...new Set(items.map((item) => canonicalArtistId(item.artistId)))].sort(
+    const ids = [...new Set(items.flatMap(presenterArtistIds))].sort(
       (a, b) => rank(a) - rank(b),
     );
     return presenterYears(items).flatMap((year) =>
@@ -57,7 +57,7 @@
           name: id === "AT01" ? "#AUAUSAVE" : artistName(id),
           year,
           items: orderedPresentersForYear(
-            items.filter((item) => canonicalArtistId(item.artistId) === id),
+            items.filter((item) => presenterArtistIds(item).includes(id)),
             year,
           ),
         }))

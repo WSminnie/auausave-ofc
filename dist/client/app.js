@@ -322,6 +322,7 @@ function ensureHomePageSettings() {
   if (db.siteSettings.pageContent) delete db.siteSettings.pageContent.home;
   db.siteSettings.personalProfiles ||= {};
   db.siteSettings.presenterDates ||= {};
+  db.siteSettings.presenterArtistIds ||= {};
   db.siteSettings.presenterOrderByYear ||= {};
   db.siteSettings.awardDates ||= {};
   db.siteSettings.awardOrderByYear ||= {};
@@ -1561,6 +1562,18 @@ function orderedPresentersForYear(items, year) {
     );
   });
 }
+// Additional presenter artists live in the existing settings JSON; legacy rows keep their primary artist.
+function presenterArtistIds(item) {
+  const saved = db.siteSettings?.presenterArtistIds?.[item?.id];
+  const ids = Array.isArray(saved) && saved.length ? saved
+    : Array.isArray(item?.artistIds) && item.artistIds.length ? item.artistIds
+      : [item?.artistId];
+  return [...new Set(ids.filter(Boolean).map(canonicalArtistId))];
+}
+function presenterArtistLabel(item) {
+  return presenterArtistIds(item)
+    .map((id) => sameArtistId(id, "duo") ? "#AUAUSAVE" : artistName(id)).join(", ");
+}
 function orderedPresenters(items = db.presenters) {
   return presenterYears(items).flatMap((year) => orderedPresentersForYear(items, year));
 }
@@ -1594,7 +1607,7 @@ function presenterCards(items = db.presenters) {
         `<section class="presenter-year-group"><h3 class="presenter-year-heading">${year}</h3><div class="presenter-grid">${
           orderedPresentersForYear(items, year)
             .map((p) => {
-              return `<article class="presenter-card ${p.announcementImage ? "has-poster" : ""}" style="--brand:${p.color || "#777"}">${p.announcementImage ? `<div class="presenter-poster presenter-card-media"><img src="${p.announcementImage}" alt="โปสเตอร์ ${p.brand}"></div>` : ""}<div class="presenter-detail"><div class="brand-mark">${p.logo ? `<img src="${p.logo}" alt="${p.brand}">` : p.brand.slice(0, 2).toUpperCase()}</div><span>${sameArtistId(p.artistId, "duo") ? "#AUAUSAVE" : artistName(p.artistId)}</span><h3>${p.brand}</h3><p>${p.role} · ${p.year}</p>${p.url ? `<a href="${p.url}" target="_blank">View Details </a>` : ""}</div></article>`;
+              return `<article class="presenter-card ${p.announcementImage ? "has-poster" : ""}" style="--brand:${p.color || "#777"}">${p.announcementImage ? `<div class="presenter-poster presenter-card-media"><img src="${p.announcementImage}" alt="โปสเตอร์ ${p.brand}"></div>` : ""}<div class="presenter-detail"><div class="brand-mark">${p.logo ? `<img src="${p.logo}" alt="${p.brand}">` : p.brand.slice(0, 2).toUpperCase()}</div><span>${escapePageText(presenterArtistLabel(p))}</span><h3>${p.brand}</h3><p>${p.role} · ${p.year}</p>${p.url ? `<a href="${p.url}" target="_blank">View Details </a>` : ""}</div></article>`;
             })
             .join("") || '<div class="empty">ยังไม่มีข้อมูลพรีเซนเตอร์</div>'
         }</div></section>`,
@@ -2673,7 +2686,7 @@ function rowCells(type, x) {
   if (type === "events")
     return `<td><b>${x.title}</b></td><td>${artistName(x.artistId)}</td><td>${fmtDate(x.date)}</td>`;
   if (type === "presenters")
-    return `<td><b>${x.brand}</b></td><td><span class="presenter-category-tag is-${BrandPartners.categoryId(x)}">${escapePageText(BrandPartners.label(x))}</span></td><td>${artistName(x.artistId)}</td><td>${presenterAdminDate(x)}</td>`;
+    return `<td><b>${x.brand}</b></td><td><span class="presenter-category-tag is-${BrandPartners.categoryId(x)}">${escapePageText(BrandPartners.label(x))}</span></td><td>${escapePageText(presenterArtistLabel(x))}</td><td>${presenterAdminDate(x)}</td>`;
   if (type === "awards") {
     const title = escapePageText(x.title || "");
     return `<td class="award-table-title"><b title="${title}">${title}</b></td><td class="award-table-artist"><span class="award-artist-label"><span class="award-artist-dot" style="--award-artist-color:${artistDisplayColor(x.artistId)}" aria-hidden="true"></span>${escapePageText(artistName(x.artistId))}</span></td><td class="award-table-date">${escapePageText(awardDisplayDate(x))}</td>`;
@@ -2923,6 +2936,13 @@ function submitForm(e, type, id) {
   e.preventDefault();
   const formData = new FormData(e.target);
   const data = Object.fromEntries(formData);
+  if (type === "presenters") {
+    delete data.artistChoice;
+    if (!formData.getAll("artistChoice").length) {
+      toast("กรุณาเลือกศิลปินอย่างน้อย 1 คน");
+      return;
+    }
+  }
   if (type === "awards") {
     for (const [key, value] of Object.entries(data)) {
       if (typeof value === "string") data[key] = value.trim();
@@ -2953,6 +2973,11 @@ function submitForm(e, type, id) {
     }
     if (type === "videos") data.color = data.color || "linear-gradient(135deg,#777,#222)";
     db[type].push(data);
+  }
+  if (type === "presenters") {
+    ensureHomePageSettings();
+    db.siteSettings.presenterArtistIds[id || data.id] =
+      [...new Set(formData.getAll("artistChoice").map(canonicalArtistId))];
   }
   save();
   closeModal();
@@ -3376,8 +3401,9 @@ openForm = function (type, id) {
   const item = id ? db[type].find((entry) => entry.id === id) : {};
   const select = document.querySelector('#modal select[name="artistId"]');
   if (!select) return;
-  const selected = (item.artistId ? [item.artistId] : []).map(canonicalArtistId);
-  select.outerHTML = `<div class="multi-artist-picker" data-multi-artist-picker${type === "awards" ? " data-award-artist-picker" : ""}><p>เลือกได้มากกว่า 1 ศิลปิน</p><input type="hidden" name="artistId" value="${type === "awards" ? escapePageText(canonicalArtistId(item.artistId || "")) : canonicalArtistId(item.artistId || "")}">${sortedArtists()
+  const selected = type === "presenters" ? presenterArtistIds(item)
+    : (item.artistId ? [item.artistId] : []).map(canonicalArtistId);
+  select.outerHTML = `<div class="multi-artist-picker" data-multi-artist-picker${type === "awards" ? " data-award-artist-picker" : type === "presenters" ? " data-presenter-artist-picker" : ""}><p>เลือกได้มากกว่า 1 ศิลปิน</p><input type="hidden" name="artistId" value="${type === "awards" ? escapePageText(canonicalArtistId(item.artistId || "")) : canonicalArtistId(item.artistId || "")}">${sortedArtists()
     .map(
       (artist) =>
         `<label><input type="checkbox" name="artistChoice" value="${type === "awards" ? escapePageText(artist.id) : artist.id}" ${selected.includes(canonicalArtistId(artist.id)) ? "checked" : ""} onchange="syncMultiArtistSelection(this)"><span>${escapePageText(sameArtistId(artist.id, "duo") ? "#AUAUSAVE" : artist.name)}${sameArtistId(artist.id, "duo") ? "<small>เพิ่มให้ AUAU และ SAVE อัตโนมัติ</small>" : ""}</span></label>`,
@@ -3390,15 +3416,16 @@ function syncMultiArtistSelection(changed) {
   const picker = document.querySelector("#modal [data-multi-artist-picker]");
   if (!picker) return;
   const checks = [...picker.querySelectorAll('[name="artistChoice"]')];
-  if (changed?.checked && sameArtistId(changed.value, "duo"))
+  const isPresenter = picker.hasAttribute("data-presenter-artist-picker");
+  if (!isPresenter && changed?.checked && sameArtistId(changed.value, "duo"))
     checks.forEach((check) => {
       if (check !== changed) check.checked = false;
     });
-  if (changed?.checked && !sameArtistId(changed.value, "duo")) {
+  if (!isPresenter && changed?.checked && !sameArtistId(changed.value, "duo")) {
     const duo = checks.find((check) => sameArtistId(check.value, "duo"));
     if (duo) duo.checked = false;
   }
-  if (picker.hasAttribute("data-award-artist-picker")) {
+  if (isPresenter || picker.hasAttribute("data-award-artist-picker")) {
     const duo = checks.find((check) => sameArtistId(check.value, "duo"));
     checks.filter((check) => sameArtistId(check.value, "auau") || sameArtistId(check.value, "save"))
       .forEach((check) => {
@@ -3468,7 +3495,7 @@ function yearlyOrderPanel(type) {
             : orderedAwardsForYear(items, year);
         const saving = type === "presenters" && presenterOrderSaving;
         const list = (rows) =>
-          `<div class="youtube-admin-video-list">${rows.map((item, index) => `<div><div><strong>${type === "presenters" ? item.brand : item.title}</strong><small>${type === "presenters" ? presenterAdminDate(item) : awardDisplayDate(item)} · ${artistName(item.artistId)}${type === "awards" && item.org ? ` · ${item.org}` : ""}</small></div><div class="actions"><button class="icon-btn" onclick="moveYearlyItem('${type}','${item.id}',-1)" ${saving || index === 0 ? "disabled" : ""}>↑</button><button class="icon-btn" onclick="moveYearlyItem('${type}','${item.id}',1)" ${saving || index === rows.length - 1 ? "disabled" : ""}>↓</button><button class="icon-btn" onclick="openForm('${type}','${item.id}')" ${saving ? "disabled" : ""}>✎</button></div></div>`).join("")}</div>`;
+          `<div class="youtube-admin-video-list">${rows.map((item, index) => `<div><div><strong>${type === "presenters" ? item.brand : item.title}</strong><small>${type === "presenters" ? presenterAdminDate(item) : awardDisplayDate(item)} · ${type === "presenters" ? escapePageText(presenterArtistLabel(item)) : artistName(item.artistId)}${type === "awards" && item.org ? ` · ${item.org}` : ""}</small></div><div class="actions"><button class="icon-btn" onclick="moveYearlyItem('${type}','${item.id}',-1)" ${saving || index === 0 ? "disabled" : ""}>↑</button><button class="icon-btn" onclick="moveYearlyItem('${type}','${item.id}',1)" ${saving || index === rows.length - 1 ? "disabled" : ""}>↓</button><button class="icon-btn" onclick="openForm('${type}','${item.id}')" ${saving ? "disabled" : ""}>✎</button></div></div>`).join("")}</div>`;
         // Each category has its own arrows, so every move is visible on the website.
         const lists =
           type === "presenters"
@@ -5569,7 +5596,8 @@ homeTimelineSection = function () {
 };
 function homePresenterMatchesScope(item) {
   ensureHomepageFrontDisplaySettings();
-  const ids = homeScopedArtistIds(item);
+  const ids = presenterArtistIds(item).flatMap((id) =>
+    sameArtistId(id, "duo") ? [id, "AT02", "AT03"] : [id]);
   return db.siteSettings.homePresenterArtistIds
     .map(canonicalArtistId)
     .some((id) => ids.includes(id));

@@ -2,13 +2,14 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const { sourceIndex } = require("./source-section.cjs");
 
-function page(presenters, sections) {
+function page(presenters, sections, presenterArtistIds = {}) {
   const c = vm.createContext({
     window: {},
     Intl,
     Date,
-    db: { presenters, siteSettings: { presenterDates: {} } },
+    db: { presenters, artists: ["AT01", "AT02", "AT03", "AT04"].map(id => ({ id })), siteSettings: { presenterDates: {}, presenterArtistIds } },
     escapePageText: (v) => String(v).replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`),
     canonicalArtistId: (id) => id,
     sortedArtists: () => ["AT03", "AT04", "AT01", "AT02"].map((id) => ({ id })),
@@ -19,6 +20,8 @@ function page(presenters, sections) {
     orderedPresenters: () => presenters,
     presenterDateValue: (i) => i.year * 10000 + (i.month || 0) * 100 + (i.day || 0),
   });
+  const app = fs.readFileSync("app.js", "utf8");
+  vm.runInContext(app.slice(sourceIndex(app, "function presenterArtistIds("), sourceIndex(app, "function presenterArtistLabel(")), c);
   vm.runInContext(fs.readFileSync("presenters/redesign.js", "utf8"), c);
   return c.window.BrandPartners;
 }
@@ -29,6 +32,16 @@ test("groups run newest year first, then the pair, Auau, Save and every other ar
   const B = page([]);
   const rows = [item("m", { artistId: "AT04" }), item("s", { artistId: "AT03", year: "2025" }), item("a", { artistId: "AT02" }), item("old", { year: "2025" }), item("new")];
   assert.deepEqual(Array.from(B.groups(rows), (g) => `${g.name} ${g.year}`), ["#AUAUSAVE 2026", "AUAU 2026", "MHIIPREAW 2026", "#AUAUSAVE 2025", "SAVE 2025"]);
+});
+test("a shared presenter appears once under each selected artist using persisted settings", () => {
+  const shared = item("shared"), rows = [shared];
+  const before = JSON.stringify(rows);
+  const B = page(rows, undefined, { shared: ["AT01", "AT04", "AT04"] });
+  assert.deepEqual(Array.from(B.groups(rows), group => ({ name: group.name, ids: Array.from(group.items, row => row.id) })), [
+    { name: "#AUAUSAVE", ids: ["shared"] },
+    { name: "MHIIPREAW", ids: ["shared"] },
+  ]);
+  assert.equal(JSON.stringify(rows), before, "Grouping does not duplicate or mutate the stored presenter");
 });
 test("missing categories stay with ambassadors; four works turn on scrolling", () => {
   const three = page([item("a"), ...["x", "y", "z"].map((id) => item(id, { category: "collaboration" }))]).markup();
